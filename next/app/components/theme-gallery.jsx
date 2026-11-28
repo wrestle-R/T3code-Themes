@@ -1,12 +1,15 @@
 'use client';
 
 import Link from 'next/link';
-import { ArrowLeft01Icon, ArrowRight01Icon, ArrowUpRight01Icon, Download04Icon, FavouriteIcon, Search01Icon } from '@hugeicons/core-free-icons';
+import { ArrowUpRight01Icon, Download04Icon, FavouriteIcon, Search01Icon } from '@hugeicons/core-free-icons';
+import dynamic from 'next/dynamic';
+import { useRouter } from 'next/navigation';
 import { Icon } from './glyph';
 import { signIn } from 'next-auth/react';
 import { motion } from 'motion/react';
 import { useEffect, useRef, useState } from 'react';
-import { GalleryPreview } from './theme-preview';
+// FlexCarousel draws with WebGL, so it only renders in the browser.
+const FlexCarousel = dynamic(() => import('../../reactbits/FlexCarousel'), { ssr: false });
 import { cn, field } from '../lib/cn';
 
 const ease = [0.23, 1, 0.32, 1];
@@ -172,70 +175,15 @@ export function ThemeGallery({ catalog }) {
     }
   }
 
-  const cards = visible.map(theme => {
-    const { slug } = theme;
-    const counts = stats?.[slug];
-    const handle = theme.github?.split('github.com/')[1];
-    return (
-      <article key={slug} aria-labelledby={slug + '-title'} data-carousel-card=""
-        className="theme group/card flex w-[min(84vw,500px)] shrink-0 snap-center flex-col rounded-[22px] border border-line bg-surface p-1.5 shadow-card transition-[border-color,box-shadow] duration-300 hover:border-line-strong hover:shadow-[0_24px_60px_-30px_#000000aa]">
-        <div className="overflow-hidden rounded-[17px] border border-line/60">
-          <GalleryPreview slug={slug} theme={theme} />
-        </div>
-        <div className="flex flex-1 flex-col gap-1 px-3 pb-2 pt-3.5">
-          <Link className="theme-title group/title flex items-center justify-between gap-3 rounded-md" href={'/' + slug}>
-            <h2 id={slug + '-title'} className="truncate text-[18px] font-semibold tracking-[-0.025em]">{theme.name}</h2>
-            <span aria-hidden="true" className="grid size-8 shrink-0 place-items-center rounded-full border border-line text-muted transition-[transform,color,background-color,border-color] duration-300 ease-out-strong group-hover/title:-rotate-45 group-hover/title:border-ink group-hover/title:bg-ink group-hover/title:text-bg">
-              <Icon icon={ArrowUpRight01Icon} size={15} className="rotate-45" />
-            </span>
-          </Link>
-          <p className="line-clamp-2 min-h-[2.6em] text-[13px] leading-[1.3] text-muted">{theme.description}</p>
-          <div className="mt-1.5 flex flex-wrap gap-1">
-            {theme.tags.map(value => (
-              <button type="button" key={value} onClick={() => setTag(value)}
-                className="h-6 rounded-full border border-line px-2 font-mono text-[10.5px] text-faint transition-[color,border-color,transform] duration-150 ease-out-strong hover:border-line-strong hover:text-ink active:scale-[.95]">
-                {value}
-              </button>
-            ))}
-          </div>
-          <div className="mt-2.5 flex items-center justify-between gap-2">
-            <span className="inline-flex min-w-0 items-center gap-2 text-[13px]">
-              {handle && <img src={`https://github.com/${handle}.png?size=40`} alt="" width={20} height={20} loading="lazy"
-                className="size-5 shrink-0 rounded-full border border-line bg-surface-2" />}
-              {theme.github
-                ? <a href={theme.github} className="truncate font-medium text-ink-2 transition-colors hover:text-ink">{theme.author}</a>
-                : <span className="truncate font-medium text-ink-2">{theme.author}</span>}
-            </span>
-            <div className="theme-engagement flex items-center gap-1">
-              <button type="button" aria-pressed={likesAuth === 'signed-in' ? Boolean(counts?.liked) : undefined}
-                aria-label={(likesAuth === 'sign-in' ? 'Sign in with GitHub to like ' : 'Like ') + theme.name}
-                disabled={!counts || likesAuth === 'unavailable'} aria-disabled={busy || undefined} onClick={() => { if (!busy) like(slug); }}
-                className={cn('relative inline-flex h-8 items-center gap-1.5 rounded-full border border-line px-2.5 font-mono text-xs transition-[color,background-color,border-color,transform] duration-150 ease-out-strong hover:bg-surface-2 active:scale-[.94] disabled:opacity-60',
-                  counts?.liked ? 'border-love/40 text-love' : 'text-muted hover:text-ink')}>
-                <Burst trigger={bursts[slug]} />
-                <motion.span key={bursts[slug] || 0} className="grid place-items-center"
-                  initial={bursts[slug] ? { scale: 0.6 } : false} animate={{ scale: 1 }}
-                  transition={{ type: 'spring', duration: 0.45, bounce: 0.5 }}>
-                  <Icon icon={FavouriteIcon} size={14} strokeWidth={1.9} className={counts?.liked ? '[&_path]:fill-current' : undefined} />
-                </motion.span>
-                <Rolling value={counts?.likes ?? '–'} />
-              </button>
-              <a href={'/api/theme-download/' + slug} download onClick={event => download(event, slug)}
-                aria-disabled={busy || undefined} aria-label={'Download ' + theme.name + ' JSON'}
-                className="group/dl inline-flex h-8 items-center gap-1.5 rounded-full bg-ink pl-2.5 pr-3 font-mono text-xs text-bg transition-[opacity,transform] duration-150 ease-out-strong hover:opacity-90 active:scale-[.95]">
-                <Icon icon={Download04Icon} size={14} strokeWidth={1.9} className="transition-transform duration-200 ease-out-strong group-hover/dl:translate-y-px" />
-                <span className="download-count"><Rolling value={counts?.downloads ?? '–'} /></span>
-              </a>
-            </div>
-          </div>
-        </div>
-      </article>
-    );
-  });
+  const [active, setActive] = useState(0);
+  const router = useRouter();
+  const current = visible[Math.min(active, visible.length - 1)];
+  const carouselKey = visible.map(theme => theme.slug).join('|');
+  useEffect(() => setActive(0), [carouselKey]);
 
   return (
     <>
-      <div className="mb-6 flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+      <div className="mb-4 flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
         <label className={cn(field, 'group flex h-10 items-center gap-2 rounded-full pl-3.5 pr-2 focus-within:border-accent focus-within:shadow-[0_0_0_3px_var(--accent-soft)] md:w-72')}>
           <Icon icon={Search01Icon} size={15} className="shrink-0 text-faint transition-colors group-focus-within:text-ink" />
           <input ref={searchRef} type="search" aria-label="Search themes" placeholder="Search themes" value={query} onChange={event => setQuery(event.target.value)}
@@ -250,105 +198,90 @@ export function ThemeGallery({ catalog }) {
           No themes match. Try another search or tag.
         </p>
       )}
-      {visible.length > 0 && <Carousel resetKey={tag + '|' + needle}>{cards}</Carousel>}
+
+      {visible.length > 0 && <>
+        {/* The live row: an infinite FlexCarousel of each theme's preview. Click the front card to open it. */}
+        <div className="relative -mx-4 h-[clamp(320px,46vw,580px)] sm:-mx-6 lg:mx-[calc(-50vw+50%)]">
+          <FlexCarousel key={carouselKey} className="text-ink"
+            items={visible.map(theme => ({ src: theme.image, alt: theme.name + ' theme preview', title: theme.name, subtitle: theme.author }))}
+            cardHeight={0.78} gap={22} radius={18} fit="landscape" captions={false} autoplay interval={4.5}
+            focusOnClick={false} captureWheel={false} intro="rise"
+            onChange={index => setActive(index)}
+            onSelect={index => router.push('/' + visible[index].slug)} />
+        </div>
+        {current && (
+          <div key={current.slug} className="mx-auto mt-2 flex max-w-xl animate-rise flex-col items-center text-center">
+            <Link href={'/' + current.slug} aria-label={'Open ' + current.name + ' in the studio'}
+              className="group inline-flex items-center gap-2 text-[22px] font-semibold tracking-[-0.03em] transition-colors hover:text-ink-2">
+              {current.name}
+              <Icon icon={ArrowUpRight01Icon} size={18} className="text-muted transition-transform duration-200 ease-out-strong group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
+            </Link>
+            <p className="mt-1 text-sm text-muted">{current.description}</p>
+          </div>
+        )}
+
+        <div className="mt-14">
+          <p className="mb-3 font-mono text-[11px] uppercase tracking-[0.14em] text-faint">All themes</p>
+          <div className="theme-grid grid gap-px overflow-hidden rounded-2xl border border-line bg-line">
+            {visible.map((theme, index) => {
+              const { slug } = theme;
+              const counts = stats?.[slug];
+              const handle = theme.github?.split('github.com/')[1];
+              const isCurrent = index === active;
+              return (
+                <article key={slug} aria-labelledby={slug + '-title'} data-current={isCurrent || undefined}
+                  className="theme group/card grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-4 gap-y-2 bg-surface px-3 py-3 transition-colors duration-200 hover:bg-surface-2 data-current:bg-surface-2 sm:grid-cols-[auto_minmax(0,1.4fr)_minmax(0,1fr)_auto] sm:px-4">
+                  <Link href={'/' + slug} tabIndex={-1} aria-hidden="true" className="relative block h-12 w-[76px] overflow-hidden rounded-lg border border-line bg-surface-3 sm:h-14 sm:w-[90px]">
+                    <img src={theme.image} alt="" loading="lazy" className="size-full object-cover transition-transform duration-500 ease-out-strong group-hover/card:scale-105" />
+                  </Link>
+                  <div className="min-w-0">
+                    <Link className="theme-title inline-flex max-w-full items-center gap-1.5" href={'/' + slug}>
+                      <h2 id={slug + '-title'} className="truncate text-[15px] font-semibold tracking-[-0.02em]">{theme.name}</h2>
+                    </Link>
+                    <p className="truncate text-[13px] text-muted">{theme.description}</p>
+                    <div className="mt-1.5 flex flex-wrap items-center gap-1 sm:hidden">
+                      {theme.github ? <a href={theme.github} className="mr-1 text-[12px] font-medium text-ink-2">{theme.author}</a> : <span className="mr-1 text-[12px] font-medium text-ink-2">{theme.author}</span>}
+                    </div>
+                  </div>
+                  <div className="hidden min-w-0 flex-wrap items-center gap-1 sm:flex">
+                    <span className="mr-1.5 inline-flex items-center gap-1.5 text-[13px]">
+                      {handle && <img src={`https://github.com/${handle}.png?size=40`} alt="" width={18} height={18} loading="lazy" className="size-[18px] rounded-full border border-line" />}
+                      {theme.github ? <a href={theme.github} className="font-medium text-ink-2 transition-colors hover:text-ink">{theme.author}</a> : <span className="font-medium text-ink-2">{theme.author}</span>}
+                    </span>
+                    {theme.tags.map(value => (
+                      <button type="button" key={value} onClick={() => setTag(value)}
+                        className="h-6 rounded-full border border-line px-2 font-mono text-[10.5px] text-faint transition-[color,border-color] duration-150 hover:border-line-strong hover:text-ink">
+                        {value}
+                      </button>
+                    ))}
+                  </div>
+                  <div className="theme-engagement flex items-center gap-1">
+                    <button type="button" aria-pressed={likesAuth === 'signed-in' ? Boolean(counts?.liked) : undefined}
+                      aria-label={(likesAuth === 'sign-in' ? 'Sign in with GitHub to like ' : 'Like ') + theme.name}
+                      disabled={!counts || likesAuth === 'unavailable'} aria-disabled={busy || undefined} onClick={() => { if (!busy) like(slug); }}
+                      className={cn('relative inline-flex h-8 items-center gap-1.5 rounded-full px-2.5 font-mono text-xs transition-[color,background-color,transform] duration-150 ease-out-strong hover:bg-surface-3 active:scale-[.94] disabled:opacity-60',
+                        counts?.liked ? 'text-love' : 'text-muted hover:text-ink')}>
+                      <Burst trigger={bursts[slug]} />
+                      <motion.span key={bursts[slug] || 0} className="grid place-items-center"
+                        initial={bursts[slug] ? { scale: 0.6 } : false} animate={{ scale: 1 }}
+                        transition={{ type: 'spring', duration: 0.45, bounce: 0.5 }}>
+                        <Icon icon={FavouriteIcon} size={14} strokeWidth={1.9} className={counts?.liked ? '[&_path]:fill-current' : undefined} />
+                      </motion.span>
+                      <Rolling value={counts?.likes ?? '–'} />
+                    </button>
+                    <a href={'/api/theme-download/' + slug} download onClick={event => download(event, slug)}
+                      aria-disabled={busy || undefined} aria-label={'Download ' + theme.name + ' JSON'}
+                      className="group/dl inline-flex h-8 items-center gap-1.5 rounded-full border border-line pl-2.5 pr-3 font-mono text-xs text-ink-2 transition-[color,background-color,border-color,transform] duration-150 ease-out-strong hover:border-line-strong hover:text-ink active:scale-[.95]">
+                      <Icon icon={Download04Icon} size={14} strokeWidth={1.9} className="transition-transform duration-200 ease-out-strong group-hover/dl:translate-y-px" />
+                      <span className="download-count"><Rolling value={counts?.downloads ?? '–'} /></span>
+                    </a>
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+        </div>
+      </>}
     </>
-  );
-}
-
-/**
- * A row of cards that snaps each one to the center. Cards scale, dim and blur
- * as they move toward the edges, where a soft glass mask takes them. Drag,
- * use the arrows, or focus the row and press ← and →.
- */
-function Carousel({ children, resetKey }) {
-  const track = useRef(null);
-  const [index, setIndex] = useState(0);
-  const count = Array.isArray(children) ? children.length : 1;
-  const drag = useRef(null);
-
-  useEffect(() => {
-    const el = track.current;
-    if (!el) return;
-    // Open on the second card on wide screens so the row has neighbours on both sides.
-    const cards = el.querySelectorAll('[data-carousel-card]');
-    const start = cards.length > 2 && el.clientWidth > 900 ? cards[1] : null;
-    el.scrollTo({ left: start ? start.offsetLeft + start.offsetWidth / 2 - el.clientWidth / 2 : 0 });
-    let raf = 0;
-    const update = () => {
-      raf = 0;
-      const center = el.scrollLeft + el.clientWidth / 2;
-      let best = 0, bestDistance = Infinity;
-      [...el.querySelectorAll('[data-carousel-card]')].forEach((card, i) => {
-        const mid = card.offsetLeft + card.offsetWidth / 2;
-        const distance = Math.abs(mid - center);
-        const t = Math.min(1, distance / (el.clientWidth * 0.55));
-        card.style.setProperty('scale', String(1 - t * 0.08));
-        card.style.setProperty('opacity', String(1 - t * 0.45));
-        card.style.setProperty('filter', t > 0.05 ? `blur(${(t * 1.6).toFixed(2)}px) saturate(${1 - t * 0.4})` : 'none');
-        if (distance < bestDistance) { bestDistance = distance; best = i; }
-      });
-      setIndex(best);
-    };
-    const onScroll = () => { if (!raf) raf = requestAnimationFrame(update); };
-    update();
-    el.addEventListener('scroll', onScroll, { passive: true });
-    window.addEventListener('resize', onScroll);
-    return () => { el.removeEventListener('scroll', onScroll); window.removeEventListener('resize', onScroll); cancelAnimationFrame(raf); };
-  }, [resetKey, count]);
-
-  function go(next) {
-    const el = track.current;
-    const cards = el.querySelectorAll('[data-carousel-card]');
-    const target = cards[Math.max(0, Math.min(cards.length - 1, next))];
-    if (target) el.scrollTo({ left: target.offsetLeft + target.offsetWidth / 2 - el.clientWidth / 2, behavior: 'smooth' });
-  }
-
-  // Mouse drag; touch and trackpads scroll natively.
-  function onPointerDown(event) {
-    if (event.pointerType !== 'mouse' || event.button !== 0 || event.target.closest('a, button, input, label, select, iframe')) return;
-    drag.current = { x: event.clientX, left: track.current.scrollLeft, moved: false };
-    track.current.style.scrollSnapType = 'none';
-  }
-  function onPointerMove(event) {
-    if (!drag.current) return;
-    const dx = event.clientX - drag.current.x;
-    if (Math.abs(dx) > 3) drag.current.moved = true;
-    track.current.scrollLeft = drag.current.left - dx;
-  }
-  function onPointerUp() {
-    if (!drag.current) return;
-    drag.current = null;
-    track.current.style.scrollSnapType = '';
-    go(index);
-  }
-
-  const pad = 'calc(50% - min(42vw, 250px))';
-  return (
-    <div className="relative -mx-4 sm:-mx-6 lg:mx-[calc(-50vw+50%)]">
-      <div ref={track} role="group" aria-roledescription="carousel" aria-label="Themes" tabIndex={0}
-        onKeyDown={event => {
-          if (event.target !== event.currentTarget) return;
-          if (event.key === 'ArrowRight') { event.preventDefault(); go(index + 1); }
-          if (event.key === 'ArrowLeft') { event.preventDefault(); go(index - 1); }
-        }}
-        onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerLeave={onPointerUp}
-        style={{ paddingInline: pad, scrollPaddingInline: pad }}
-        className="theme-grid flex snap-x snap-mandatory gap-5 overflow-x-auto overscroll-x-contain py-6 [scrollbar-width:none] focus-visible:outline-none [&::-webkit-scrollbar]:hidden [mask-image:linear-gradient(to_right,transparent,#000_9%,#000_91%,transparent)] cursor-grab active:cursor-grabbing">
-        {children}
-      </div>
-      <div className="mt-2 flex items-center justify-center gap-4">
-        <button type="button" onClick={() => go(index - 1)} disabled={index === 0} aria-label="Previous theme"
-          className="grid size-9 place-items-center rounded-full border border-line text-muted transition-[color,border-color,transform] duration-150 ease-out-strong hover:border-line-strong hover:text-ink active:scale-95 disabled:opacity-35">
-          <Icon icon={ArrowLeft01Icon} size={16} />
-        </button>
-        <p className="min-w-[7ch] text-center font-mono text-[13px] tabular-nums text-muted" aria-live="polite">
-          <span className="text-ink">{String(index + 1).padStart(2, '0')}</span> / {String(count).padStart(2, '0')}
-        </p>
-        <button type="button" onClick={() => go(index + 1)} disabled={index >= count - 1} aria-label="Next theme"
-          className="grid size-9 place-items-center rounded-full border border-line text-muted transition-[color,border-color,transform] duration-150 ease-out-strong hover:border-line-strong hover:text-ink active:scale-95 disabled:opacity-35">
-          <Icon icon={ArrowRight01Icon} size={16} />
-        </button>
-      </div>
-    </div>
   );
 }

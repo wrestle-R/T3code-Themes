@@ -1,7 +1,7 @@
 /** @type {import('next').NextConfig} */
 const config = {
   agentRules: false,
-  outputFileTracingIncludes: { '/*': ['./app/preview-frame.css', './community/**/*', './public/downloads/*.json'] },
+  outputFileTracingIncludes: { '/*': ['./app/preview-frame.css', './community/**/*', './public/downloads/*.json', './public/previews/*'] },
   devIndicators: false,
   async redirects() {
     return [

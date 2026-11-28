@@ -1,4 +1,4 @@
-import { readFile, readdir } from 'node:fs/promises';
+import { access, readFile, readdir } from 'node:fs/promises';
 import { join } from 'node:path';
 import { builtInThemes } from '../themes';
 import { validateSubmission, slugPattern, reservedSlugs } from './theme-format.mjs';
@@ -27,7 +27,18 @@ export async function communityTheme(slug) {
 export async function getCatalog() {
   const files = await readdir(community);
   const submissions = await Promise.all(files.filter(name => name.endsWith('.json')).sort().map(name => communityTheme(name.slice(0, -5))));
-  return [...builtInThemes, ...submissions.filter(Boolean).map(({ entry }) => entry)];
+  const entries = [...builtInThemes, ...submissions.filter(Boolean).map(({ entry }) => entry)];
+  return Promise.all(entries.map(async entry => ({ ...entry, image: await previewImage(entry.slug) })));
+}
+
+// A captured screenshot when there is one (scripts/capture-previews.mjs), otherwise a generated card.
+async function previewImage(slug) {
+  try {
+    await access(join(process.cwd(), 'public', 'previews', slug + '.webp'));
+    return '/previews/' + slug + '.webp';
+  } catch {
+    return '/api/theme-card/' + slug;
+  }
 }
 
 export async function catalogFile(slug) {

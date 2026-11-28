@@ -602,15 +602,17 @@ async function testNightfall(browser) {
     const defaultsPage = await browser.newPage();
   await defaultsPage.goto(site);
   assert.equal(await defaultsPage.getByRole('article', { name: 'Dark texture', exact: true }).count(), 0);
-  for (const name of ['Koi pond', 'Nightfall', 'Minecraft', 'Minecraft Retro']) {
-    const card = defaultsPage.getByRole('article', {name, exact: true});
-    const frame = card.frameLocator('iframe');
-    const expectedMode = ['Nightfall', 'Minecraft Retro'].includes(name) ? 'light' : 'dark';
-    assert.equal(await card.locator('.preview').getAttribute('data-preview-appearance'), expectedMode);
-    const picker = frame.locator('[data-chat-provider-model-picker]');
+  // The gallery shows captured previews; each theme's default model shows in its studio preview.
+  for (const [name, slug] of [['Koi pond', 'koi-pond'], ['Nightfall', 'nightfall-christmas'], ['Minecraft', 'minecraft'], ['Minecraft Retro', 'minecraft-retro']]) {
+    assert.equal(await defaultsPage.getByRole('article', { name, exact: true }).count(), 1);
+    await defaultsPage.goto(new URL('/' + slug, site).href);
+    const frame = defaultsPage.frameLocator('.studio-viewport iframe');
+    const picker = frame.locator('[data-chat-provider-model-picker-label]');
     await picker.waitFor();
-    assert.equal(await picker.textContent(), name === 'Koi pond' ? 'Opus 5.5 High' : '6.1 Sol High');
+    // The Minecraft studio also shows its reasoning control's level in the picker.
+    assert.equal(await picker.textContent(), name === 'Koi pond' ? 'Opus 5.5 High' : name === 'Minecraft' ? '6.1 Sol, Low' : '6.1 Sol High');
     if (name === 'Koi pond') assert.equal((await readPond(frame))[0].track, 't3-koi-claude');
+    await defaultsPage.goto(site);
   }
   await defaultsPage.close();
   await testNativeComposerGemini(browser);
