@@ -7,6 +7,7 @@ import { useEffect, useState } from 'react';
 import { motion } from 'motion/react';
 import { prepareThemePackage, submissionMaxBytes } from '../lib/theme-format.mjs';
 import { button, cn, field } from '../lib/cn';
+import { JsonEditor } from './json-editor';
 
 const labelClass = 'grid gap-1.5 text-[13px] font-medium text-ink-2';
 
@@ -158,6 +159,7 @@ export function SubmitTheme({ session, canSignIn }) {
             </a>
           </div>
         )}
+        <LintCard />
         <Checklist />
       </div>
       <PackageTemplate />
@@ -183,9 +185,8 @@ export function SubmitTheme({ session, canSignIn }) {
             ))}
           </div>
           {draft.sourceMode === 'paste' ? (
-            <textarea aria-label="Theme JSON" name="source" rows={9} required spellCheck={false} placeholder="Paste your T3 Code theme JSON here"
-              value={draft.source} onChange={event => update({ source: event.target.value })}
-              className={cn(field, 'resize-y bg-surface-2 py-2.5 font-mono text-[13px] leading-relaxed')} />
+            <JsonEditor value={draft.source} onChange={source => update({ source })} name="source" required rows={12}
+              placeholder="Paste your T3 Code theme JSON here" />
           ) : (
             <div className="submit-drop flex flex-wrap items-center gap-3 rounded-[12px] border border-dashed border-line-strong bg-surface-2 p-5 text-sm text-muted [overflow-wrap:anywhere] focus-within:border-accent"
               onDragOver={event => event.preventDefault()} onDrop={event => {
@@ -302,6 +303,19 @@ function Checklist() {
       <a className="group mt-4 inline-flex items-center gap-1.5 text-[13px] font-medium text-ink-2 transition-colors hover:text-ink" href="https://github.com/wrestle-R/T3code-Themes/blob/main/CONTRIBUTING.md">
         Read the contribution guide <Icon icon={ArrowUpRight01Icon} size={14} className="transition-transform duration-200 ease-out-strong group-hover:-translate-y-px group-hover:translate-x-px" />
       </a>
+    </div>
+  );
+}
+
+function LintCard() {
+  const [source, setSource] = useState('');
+  return (
+    <div className="grid gap-3 rounded-2xl border border-line bg-surface p-5 shadow-card sm:p-6">
+      <div>
+        <h2 className="text-base font-semibold tracking-[-0.02em]">Check your JSON</h2>
+        <p className="mt-1 text-[13px] text-muted">Paste a theme or a full package to catch problems before you open the pull request.</p>
+      </div>
+      <JsonEditor value={source} onChange={setSource} label="JSON to check" rows={10} placeholder="Paste your theme or package JSON here" />
     </div>
   );
 }
