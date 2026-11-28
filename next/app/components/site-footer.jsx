@@ -1,12 +1,21 @@
 import Link from 'next/link';
 import { AsciiWordmark } from './ascii-wordmark';
+import { AsciiField } from './ascii-field';
 import { cn, container } from '../lib/cn';
 
 const linkClass = 'text-muted transition-colors duration-150 hover:text-ink';
 
 export function SiteFooter() {
   return (
-    <footer className="site-footer relative mt-auto w-full overflow-hidden border-t border-line [body:has(.studio)_&]:hidden">
+    <footer className="site-footer relative isolate mt-auto w-full overflow-hidden border-t border-line [body:has(.studio)_&]:hidden lg:[body:has(.submit-page)_&]:hidden">
+      {/* Background: a faint dot grid, a slow ASCII tide along the bottom and a cool glow behind the wordmark. */}
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10">
+        <div className="absolute inset-0 bg-[radial-gradient(circle,var(--line-strong)_1px,transparent_1.5px)] bg-[length:22px_22px] opacity-50 [mask-image:radial-gradient(ellipse_70%_80%_at_50%_100%,#000,transparent)]" />
+        <div className="absolute inset-x-0 bottom-0 h-3/4 bg-[radial-gradient(ellipse_55%_60%_at_50%_75%,color-mix(in_srgb,var(--ascii-blue)_14%,transparent),transparent_70%)]" />
+        <div className="absolute inset-x-0 bottom-0 h-1/2 opacity-60 [mask-image:linear-gradient(to_bottom,transparent,#000_60%)]">
+          <AsciiField variant="tide" className="block size-full" />
+        </div>
+      </div>
       <div className={cn(container, 'grid gap-10 pt-14 sm:grid-cols-[1fr_auto]')}>
         <div className="max-w-sm">
           <img src="/brand/mark.svg" alt="" width={36} height={36} className="size-9 rounded-[10px] shadow-[0_0_0_1px_var(--line)]" />

@@ -11,7 +11,7 @@ const LINE = 21; // px, shared by the gutter, the highlight and the textarea
  * point at their line, and theme problems (bad colors, unknown roles, size,
  * no animation) are listed underneath.
  */
-export function JsonEditor({ value, onChange, label = 'Theme JSON', name, required, rows = 14, placeholder }) {
+export function JsonEditor({ value, onChange, label = 'Theme JSON', name, required, rows = 14, placeholder, fill = false, className }) {
   const area = useRef(null);
   const gutter = useRef(null);
   const highlight = useRef(null);
@@ -45,8 +45,9 @@ export function JsonEditor({ value, onChange, label = 'Theme JSON', name, requir
   }
 
   return (
-    <div className="overflow-hidden rounded-[12px] border border-line bg-surface-2 focus-within:border-accent">
-      <div className="relative flex" style={{ height: rows * LINE + 20 }}>
+    <div className={cn('overflow-hidden rounded-[12px] border border-line bg-surface-2 focus-within:border-accent', fill && 'flex min-h-0 flex-col', className)}>
+      {/* With `fill`, the code area takes whatever height the parent gives it; `rows` is then its minimum on small screens. */}
+      <div className={cn('relative flex', fill && 'min-h-0 flex-1')} style={fill ? { minHeight: rows * LINE + 20 } : { height: rows * LINE + 20 }}>
         <div aria-hidden="true" className="relative w-11 shrink-0 overflow-hidden border-r border-line bg-surface/50 py-2.5">
           <div ref={gutter} className="font-mono text-[11px] text-faint">
             {Array.from({ length: lines }, (_, i) => (
@@ -69,7 +70,7 @@ export function JsonEditor({ value, onChange, label = 'Theme JSON', name, requir
             className="relative block size-full resize-none whitespace-pre bg-transparent px-3 py-2.5 font-mono text-[12.5px] text-ink outline-none placeholder:text-faint [scrollbar-width:thin]" />
         </div>
       </div>
-      <div className="flex items-center justify-between gap-3 border-t border-line bg-surface/60 px-3 py-2">
+      <div className="flex shrink-0 items-center justify-between gap-3 border-t border-line bg-surface/60 px-3 py-2">
         <p className="flex items-center gap-2 font-mono text-[11px] text-muted" aria-live="polite">
           {!value.trim() ? 'Paste a theme or a package'
             : problems.length === 0 ? <><span className="size-1.5 rounded-full bg-emerald-500" /> Looks good{kind === 'package' ? ' · package' : ' · theme'}</>
@@ -81,7 +82,7 @@ export function JsonEditor({ value, onChange, label = 'Theme JSON', name, requir
         <button type="button" onClick={format} disabled={!value.trim()} className={button({ variant: 'ghost', size: 'sm', className: 'h-7 rounded-md px-2 font-mono text-[11px]' })}>Format</button>
       </div>
       {problems.length > 0 && (
-        <ul className="max-h-40 overflow-auto border-t border-line px-1.5 py-1.5 [scrollbar-width:thin]">
+        <ul className="max-h-32 shrink-0 overflow-auto border-t border-line px-1.5 py-1.5 [scrollbar-width:thin]">
           {problems.map((problem, index) => (
             <li key={index}>
               <button type="button" disabled={!problem.line} onClick={() => jump(problem.line)}

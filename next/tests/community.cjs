@@ -19,6 +19,14 @@ async function signInAsTestUser(page, githubId = '900000001', canSubmit = false)
   }]);
 }
 
+// The gallery shows one theme at a time under its carousel; searching brings a theme to the front.
+async function showTheme(page, name, query = name) {
+  await page.getByRole('searchbox', { name: 'Search themes' }).fill(query);
+  const card = page.getByRole('article', { name, exact: true });
+  await card.waitFor();
+  return card;
+}
+
 async function main() {
   await waitForApp();
   const browser = process.env.THEME_TEST_BROWSER === 'firefox'
@@ -29,12 +37,15 @@ async function main() {
     // Reproduce the production report where an iframe stylesheet failed to load.
     await page.route('**/preview.css', route => route.abort());
     await page.goto(new URL('/submit', site).href);
-    const layout = await page.evaluate(() => {
-      const header = document.querySelector('.site-header').getBoundingClientRect();
-      const footer = document.querySelector('.site-footer').getBoundingClientRect();
-      return { top: header.top, bottomGap: Math.round(Math.max(innerHeight, document.documentElement.scrollHeight) - (footer.bottom + scrollY)), leftGap: footer.left - header.left, rightGap: footer.right - header.right };
-    });
-    assert.deepEqual(layout, { top: 0, bottomGap: 0, leftGap: 0, rightGap: 0 });
+    // On desktop the submit page fits one screen, like the studio, so the footer steps aside.
+    // The header measures itself after load, so wait for the layout to settle.
+    await page.waitForFunction(() => document.documentElement.scrollHeight <= innerHeight, null, { timeout: 5000 }).catch(() => {});
+    const layout = await page.evaluate(() => ({
+      top: document.querySelector('.site-header').getBoundingClientRect().top,
+      fits: document.documentElement.scrollHeight <= innerHeight,
+      footer: getComputedStyle(document.querySelector('.site-footer')).display,
+    }));
+    assert.deepEqual(layout, { top: 0, fits: true, footer: 'none' });
     await page.goto(site);
     const statsURL = new URL('/api/theme-stats', site);
     const rejected = await page.request.post(statsURL.href, {
@@ -58,11 +69,11 @@ async function main() {
     assert.equal(await page.getByRole('article', { name: 'Dark texture' }).count(), 0);
     assert.equal(await page.getByRole('contentinfo').getByRole('link', { name: 'Russel' }).getAttribute('href'), 'https://russel.is-a.dev');
     assert.equal(await page.getByRole('heading', { name: 'Margin Notes' }).count(), 0);
-    const retro = page.getByRole('article', { name: 'Minecraft Retro', exact: true });
-    const minecraft = page.getByRole('article', { name: 'Minecraft', exact: true });
+    const minecraft = await showTheme(page, 'Minecraft', 'Deepslate');
     assert.ok(await minecraft.getByRole('link', { name: 'Hike-12' }).isVisible());
-    const koi = page.getByRole('article', { name: 'Koi pond', exact: true });
+    const koi = await showTheme(page, 'Koi pond');
     assert.equal(await koi.getByRole('link', { name: 'Russel', exact: true }).getAttribute('href'), 'https://github.com/wrestle-R');
+    const retro = await showTheme(page, 'Minecraft Retro');
     const like = retro.getByRole('button', { name: 'Like Minecraft Retro' });
     await retro.locator('button[aria-label="Like Minecraft Retro"]:enabled').waitFor();
     const startingLikes = (await like.textContent()).trim();
@@ -85,18 +96,20 @@ async function main() {
     const savedLike = page.waitForResponse(response => response.request().method() === 'POST' && response.url().endsWith('/api/theme-stats'));
     await like.click();
     assert.ok((await savedLike).ok());
-    await page.getByRole('article').first().getByRole('heading', { name: 'Koi pond' }).waitFor();
     assert.equal(await like.getAttribute('aria-pressed'), 'true');
     await page.reload();
+    await showTheme(page, 'Minecraft Retro');
     await retro.getByRole('button', { name: 'Like Minecraft Retro', pressed: true }).waitFor();
     const otherVisitor = await browser.newPage();
     await otherVisitor.goto(site);
+    await showTheme(otherVisitor, 'Minecraft Retro');
     const otherLike = otherVisitor.getByRole('button', { name: 'Sign in with GitHub to like Minecraft Retro', exact: true });
     await retro.locator('button[aria-label="Like Minecraft Retro"]:enabled[aria-pressed="true"]').waitFor();
     await otherLike.and(otherVisitor.locator('button:enabled')).waitFor();
     assert.equal((await otherLike.textContent()).trim(), String(Number(startingLikes) + 1));
     await signInAsTestUser(otherVisitor);
     await otherVisitor.reload();
+    await showTheme(otherVisitor, 'Minecraft Retro');
     await otherVisitor.getByRole('button', { name: 'Like Minecraft Retro', pressed: true }).waitFor();
     await otherVisitor.close();
     const savedUnlike = page.waitForResponse(response => response.request().method() === 'POST' && response.url() === statsURL.href);
@@ -107,9 +120,9 @@ async function main() {
     await signIn.waitFor();
     assert.equal(await page.getByRole('navigation').getByRole('link', { name: 'My themes' }).count(), 0);
     await page.getByRole('searchbox', { name: 'Search themes' }).fill('minecraft');
-    assert.equal(await page.getByRole('article').count(), 2);
+    assert.match(await page.getByRole('article').getByRole('heading').textContent(), /^Minecraft/);
     await page.getByRole('group', { name: 'Filter by tag' }).getByRole('button', { name: 'Voxel', exact: true }).click();
-    assert.equal(await page.getByRole('article').count(), 1);
+    await page.getByRole('article', { name: 'Minecraft Retro', exact: true }).waitFor();
 
     const download = retro.getByRole('link', { name: 'Download Minecraft Retro JSON' });
     const before = Number(await download.locator('.download-count').textContent());

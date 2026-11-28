@@ -23,6 +23,8 @@ export function AsciiWordmark({ text, className }) {
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     let cols = 0, rows = 0, cell = 10, dpr = 1, mask = null, raf = 0, last = 0, visible = true;
     const pointer = { x: -99, y: -99 };
+    // 0..1, eases toward 1 while the pointer is over the word.
+    let hover = 0, hoverTarget = 0;
     const start = performance.now();
 
     function style(name) { return getComputedStyle(document.documentElement).getPropertyValue(name).trim(); }
@@ -43,11 +45,11 @@ export function AsciiWordmark({ text, className }) {
       off.width = cols;
       off.height = rows;
       const o = off.getContext('2d');
-      const family = style('--font-schibsted') || 'system-ui';
+      const family = style('--font-departure') || 'ui-monospace';
       // measureText can under-report heavy weights, so fit by the ink actually drawn.
       const render = size => {
         o.clearRect(0, 0, cols, rows);
-        o.font = `800 ${size}px ${family}, system-ui, sans-serif`;
+        o.font = `400 ${size}px ${family}, ui-monospace, monospace`;
         o.textAlign = 'center';
         o.textBaseline = 'middle';
         o.fillStyle = '#fff';
@@ -62,7 +64,7 @@ export function AsciiWordmark({ text, className }) {
         return right - left + 1;
       };
       let size = rows * 0.92;
-      o.font = `800 ${size}px ${family}, system-ui, sans-serif`;
+      o.font = `400 ${size}px ${family}, ui-monospace, monospace`;
       const measured = o.measureText(text).width;
       if (measured > cols * 0.94) size *= (cols * 0.94) / measured;
       let data = render(size);
@@ -83,6 +85,8 @@ export function AsciiWordmark({ text, className }) {
       const t = (performance.now() - start) / 1000;
       const ink = style('--ink') || '#f2f2f0';
       const faint = style('--faint') || '#57575a';
+      const light = document.documentElement.dataset.appearance === 'light';
+      hover += (hoverTarget - hover) * 0.12;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.clearRect(0, 0, cols * cell, rows * cell);
       ctx.font = `400 ${cell + 1}px ${style('--font-departure') || 'ui-monospace'}, ui-monospace, monospace`;
@@ -99,9 +103,18 @@ export function AsciiWordmark({ text, className }) {
           const near = Math.max(0, 1 - Math.hypot(x - pointer.x, (y - pointer.y) * 1.4) / 14);
           const glow = Math.max(0, 1 - Math.abs(x - sweep) / (cols * 0.08));
           const tone = Math.min(1, m * 0.55 + glow * 0.35 + near * 0.45 + (hash(x, y + Math.floor(t * 3)) - 0.5) * 0.12);
-          ctx.globalAlpha = 0.28 + tone * 0.72;
-          ctx.fillStyle = ink;
-          ctx.fillText(RAMP[Math.min(RAMP.length - 1, Math.floor(tone * RAMP.length))], x * cell + cell / 2, y * cell + cell / 2);
+          const glyph = RAMP[Math.min(RAMP.length - 1, Math.floor(tone * RAMP.length))];
+          const px = x * cell + cell / 2, py = y * cell + cell / 2;
+          const alpha = 0.28 + tone * 0.72;
+          // On hover a cool band (teal → blue → violet) flows through the letters, brightest by the pointer.
+          const cool = hover * Math.min(1, 0.6 + near * 0.8);
+          if (cool < 0.99) { ctx.globalAlpha = alpha * (1 - cool); ctx.fillStyle = ink; ctx.fillText(glyph, px, py); }
+          if (cool > 0.01) {
+            const wave = 0.5 + 0.5 * Math.sin(x / cols * Math.PI * 2.2 - t * 1.4 + y * 0.12);
+            ctx.globalAlpha = Math.min(1, alpha + 0.15) * cool;
+            ctx.fillStyle = `hsl(${172 + wave * 98} 88% ${light ? 44 : 68}%)`;
+            ctx.fillText(glyph, px, py);
+          }
         }
       }
       ctx.globalAlpha = 1;
@@ -121,6 +134,7 @@ export function AsciiWordmark({ text, className }) {
       const rect = host.getBoundingClientRect();
       pointer.x = (event.clientX - rect.left) / cell;
       pointer.y = (event.clientY - rect.top) / cell;
+      hoverTarget = event.clientX >= rect.left && event.clientX <= rect.right && event.clientY >= rect.top && event.clientY <= rect.bottom ? 1 : 0;
     };
     const sized = new ResizeObserver(resize);
     sized.observe(host);
@@ -129,6 +143,8 @@ export function AsciiWordmark({ text, className }) {
     const watcher = new MutationObserver(draw);
     watcher.observe(document.documentElement, { attributes: true, attributeFilter: ['data-appearance'] });
     window.addEventListener('pointermove', onMove, { passive: true });
+    const onLeave = () => { hoverTarget = 0; };
+    host.addEventListener('pointerleave', onLeave);
     document.addEventListener('visibilitychange', schedule);
     document.fonts?.ready.then(resize);
     resize();
@@ -138,6 +154,7 @@ export function AsciiWordmark({ text, className }) {
       seen.disconnect();
       watcher.disconnect();
       window.removeEventListener('pointermove', onMove);
+      host.removeEventListener('pointerleave', onLeave);
       document.removeEventListener('visibilitychange', schedule);
     };
   }, [text]);
