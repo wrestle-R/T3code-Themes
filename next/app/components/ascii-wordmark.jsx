@@ -47,13 +47,22 @@ export function AsciiWordmark({ text, className }) {
       const o = off.getContext('2d');
       const family = style('--font-departure') || 'ui-monospace';
       // measureText can under-report heavy weights, so fit by the ink actually drawn.
+      // Departure Mono's space is a full cell wide, so words are laid out with a tighter gap.
+      const words = text.split(' ');
+      const layout = () => {
+        const widths = words.map(word => o.measureText(word).width);
+        const gap = o.measureText('M').width * 0.15;
+        return { widths, gap, total: widths.reduce((sum, w) => sum + w, 0) + gap * (words.length - 1) };
+      };
       const render = size => {
         o.clearRect(0, 0, cols, rows);
         o.font = `400 ${size}px ${family}, ui-monospace, monospace`;
-        o.textAlign = 'center';
+        o.textAlign = 'left';
         o.textBaseline = 'middle';
         o.fillStyle = '#fff';
-        o.fillText(text, cols / 2, rows * 0.54);
+        const { widths, gap, total } = layout();
+        let x = cols / 2 - total / 2;
+        words.forEach((word, i) => { o.fillText(word, x, rows * 0.54); x += widths[i] + gap; });
         return o.getImageData(0, 0, cols, rows).data;
       };
       const inkWidth = data => {
@@ -65,7 +74,7 @@ export function AsciiWordmark({ text, className }) {
       };
       let size = rows * 0.92;
       o.font = `400 ${size}px ${family}, ui-monospace, monospace`;
-      const measured = o.measureText(text).width;
+      const measured = layout().total;
       if (measured > cols * 0.94) size *= (cols * 0.94) / measured;
       let data = render(size);
       // Ink clipped at the canvas edge reads narrower than it is, so settle over a few passes.
