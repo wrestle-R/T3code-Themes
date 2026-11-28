@@ -7,7 +7,7 @@ import { useEffect, useState } from 'react';
 import { motion } from 'motion/react';
 import { prepareThemePackage, submissionMaxBytes } from '../lib/theme-format.mjs';
 import { button, cn, field } from '../lib/cn';
-import { JsonEditor } from './json-editor';
+import { JsonEditor, highlightJson } from './json-editor';
 
 const labelClass = 'grid gap-1.5 text-[13px] font-medium text-ink-2';
 
@@ -296,7 +296,7 @@ function JsonWorkbench() {
           )}
         </div>
       ) : (
-        <pre className="min-h-0 flex-1 overflow-auto whitespace-pre-wrap break-words p-4 font-mono text-[12.5px] leading-relaxed text-ink-2 [scrollbar-width:thin]"><code>{template}</code></pre>
+        <pre className="min-h-0 flex-1 overflow-auto whitespace-pre-wrap break-words p-4 font-mono text-[12.5px] leading-relaxed text-ink-2 [scrollbar-width:thin]"><code>{highlightJson(template)}</code></pre>
       )}
     </div>
   );

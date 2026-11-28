@@ -27,6 +27,12 @@
   --ascii-green: #7ee08a;
   --ascii-yellow: #ffd166;
   --ascii-violet: #b79cff;
+  /* JSON highlighting in the submit editor. */
+  --json-key: light-dark(#7c4dcc, #c4b0ff);
+  --json-string: light-dark(#2f8a4a, #8fdc9c);
+  --json-number: light-dark(#c2581f, #ffa56e);
+  --json-literal: light-dark(#c2306a, #ff8cc0);
+  --json-punct: light-dark(#8a8a86, #6e6e72);
 }
 :root[data-appearance="light"] { color-scheme: light; }
 :root[data-appearance="dark"] { color-scheme: dark; }

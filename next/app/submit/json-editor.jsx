@@ -6,6 +6,32 @@ import { button, cn } from '../lib/cn';
 
 const LINE = 21; // px, shared by the gutter, the highlight and the textarea
 
+const TOKEN = /("(?:\\.|[^"\\\n])*")(\s*:)?|(-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?)|\b(true|false|null)\b|([{}[\],:])/g;
+const HEX = /^"#(?:[0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})"$/i;
+
+/**
+ * Colors JSON text: keys, strings, numbers, literals and punctuation. Hex
+ * colors get an underline in their own color. Works on invalid JSON too,
+ * since it only tokenizes. Returns React nodes with the text unchanged.
+ */
+export function highlightJson(text) {
+  const out = [];
+  let last = 0;
+  for (const match of text.matchAll(TOKEN)) {
+    const [whole, string, colon, number, literal, punct] = match;
+    if (match.index > last) out.push(text.slice(last, match.index));
+    const key = out.length;
+    if (string && colon) out.push(<span key={key} style={{ color: 'var(--json-key)' }}>{string}</span>, <span key={key + 'c'} style={{ color: 'var(--json-punct)' }}>{colon}</span>);
+    else if (string) out.push(<span key={key} style={{ color: 'var(--json-string)', ...(HEX.test(string) && { textDecoration: 'underline 2px', textDecorationColor: string.slice(1, -1), textUnderlineOffset: 3 }) }}>{string}</span>);
+    else if (number) out.push(<span key={key} style={{ color: 'var(--json-number)' }}>{number}</span>);
+    else if (literal) out.push(<span key={key} style={{ color: 'var(--json-literal)' }}>{literal}</span>);
+    else out.push(<span key={key} style={{ color: 'var(--json-punct)' }}>{punct}</span>);
+    last = match.index + whole.length;
+  }
+  if (last < text.length) out.push(text.slice(last));
+  return out;
+}
+
 /**
  * A JSON textarea with line numbers that lints as you type: syntax errors
  * point at their line, and theme problems (bad colors, unknown roles, size,
@@ -15,6 +41,8 @@ export function JsonEditor({ value, onChange, label = 'Theme JSON', name, requir
   const area = useRef(null);
   const gutter = useRef(null);
   const highlight = useRef(null);
+  const code = useRef(null);
+  const colored = useMemo(() => highlightJson(value), [value]);
   const { problems, kind } = useMemo(() => lintThemeJson(value), [value]);
   const lines = Math.max(rows, value.split('\n').length);
   const errorLines = new Set(problems.filter(problem => problem.severity === 'error' && problem.line).map(problem => problem.line));
@@ -25,6 +53,7 @@ export function JsonEditor({ value, onChange, label = 'Theme JSON', name, requir
     const top = area.current.scrollTop;
     gutter.current.style.transform = `translateY(${-top}px)`;
     highlight.current.style.transform = `translateY(${-top}px)`;
+    code.current.style.transform = `translate(${-area.current.scrollLeft}px, ${-top}px)`;
   }
 
   function format() {
@@ -64,10 +93,16 @@ export function JsonEditor({ value, onChange, label = 'Theme JSON', name, requir
               ))}
             </div>
           </div>
+          {/* The colored copy of the text sits under a transparent textarea; both share font, padding and line height. */}
+          <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
+            {/* A div, not a pre: HTML drops a pre's leading newline, which would break hydration. */}
+            <div ref={code} style={{ lineHeight: LINE + 'px' }}
+              className="whitespace-pre px-3 py-2.5 font-mono text-[12.5px] text-ink">{colored}{'\n'}</div>
+          </div>
           <textarea ref={area} aria-label={label} name={name} required={required} spellCheck={false} autoCapitalize="off" autoComplete="off"
             placeholder={placeholder} value={value} onChange={event => onChange(event.target.value)} onScroll={sync}
             style={{ lineHeight: LINE + 'px' }}
-            className="relative block size-full resize-none whitespace-pre bg-transparent px-3 py-2.5 font-mono text-[12.5px] text-ink outline-none placeholder:text-faint [scrollbar-width:thin]" />
+            className="relative block size-full resize-none whitespace-pre bg-transparent px-3 py-2.5 font-mono text-[12.5px] text-transparent caret-ink outline-none selection:bg-accent/25 selection:text-transparent placeholder:text-faint [scrollbar-width:thin]" />
         </div>
       </div>
       <div className="flex shrink-0 items-center justify-between gap-3 border-t border-line bg-surface/60 px-3 py-2">
