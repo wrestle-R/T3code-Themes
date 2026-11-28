@@ -4,7 +4,7 @@ import { ArrowExpand01Icon, ArrowLeft01Icon, ArrowRight01Icon, Cancel01Icon, Rot
 import Link from 'next/link';
 import { MenuPath } from './menu-path';
 import { Icon } from './glyph';
-import { useRef, useState } from 'react';
+import { useId, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { minecraftMobs, pondProviders, themes } from '../themes';
 import { ThemePreview, useTheme } from './theme-preview';
@@ -151,6 +151,36 @@ function swatchValue(value, fallback = '#808080') {
 const selectClass = 'h-10 rounded-[10px] border border-line bg-surface px-2.5 text-[13px] text-ink shadow-card outline-none transition-colors hover:border-line-strong focus-visible:border-accent';
 const chipClass = button({ variant: 'secondary', size: 'sm', className: 'open-theme justify-start' });
 
+/**
+ * A collapsible group of color fields. The body eases its height open and
+ * shut and stays mounted (inert while closed), like a details element.
+ */
+function PaletteGroup({ title, defaultOpen = false, children }) {
+  const [open, setOpen] = useState(defaultOpen);
+  // Clip only while the height animates, so an open color picker can spill out of the group.
+  const [settled, setSettled] = useState(true);
+  const id = useId();
+  return (
+    <div className="palette-group border-t border-line py-1">
+      <button type="button" aria-expanded={open} aria-controls={id} onClick={() => setOpen(value => !value)}
+        className="group/summary flex min-h-9 w-full items-center gap-1.5 rounded-md text-left text-[13px] font-medium text-ink transition-colors hover:text-ink-2">
+        <Icon icon={ArrowRight01Icon} size={14} aria-hidden="true"
+          className={cn('text-faint transition-transform duration-300 ease-out-strong group-hover/summary:text-muted', open && 'rotate-90')} />
+        {title}
+      </button>
+      <motion.div id={id} role="region" aria-label={title} inert={!open || undefined} initial={false}
+        animate={open ? { height: 'auto', opacity: 1 } : { height: 0, opacity: 0 }}
+        transition={{ height: { duration: 0.32, ease: [0.23, 1, 0.32, 1] }, opacity: { duration: open ? 0.24 : 0.14, ease: 'easeOut' } }}
+        onAnimationStart={() => setSettled(false)} onAnimationComplete={() => setSettled(true)}
+        className={open && settled ? 'overflow-visible' : 'overflow-hidden'}>
+        <motion.div initial={false} animate={{ y: open ? 0 : -4 }} transition={{ duration: 0.32, ease: [0.23, 1, 0.32, 1] }} className="pb-1">
+          {children}
+        </motion.div>
+      </motion.div>
+    </div>
+  );
+}
+
 function ColorField({ name, label, value, draft, onSwatch, onHex, onCommit }) {
   const invalid = draft != null && !/^#?[\da-f]{6}$/i.test(draft);
   const hexId = name + '-hex';
@@ -175,7 +205,8 @@ function ColorField({ name, label, value, draft, onSwatch, onHex, onCommit }) {
         className="h-8 w-[78px] rounded-lg border border-line bg-surface-2 px-2 font-mono text-xs uppercase text-ink outline-none transition-colors focus-visible:border-accent aria-invalid:border-red-500 max-[500px]:h-10"
       />
       <ColorPicker value={swatchValue(value)} alpha={false} aria-label={label} onValueChange={hex => onSwatch(name, hex.slice(0, 7).toLowerCase())}>
-        <ColorPickerTrigger className="size-8 max-[500px]:size-10" />
+        {/* Just the swatch: no label, and no padding so the chip sits centered in its ring. */}
+        <ColorPickerTrigger className="size-8 justify-center gap-0 p-0 max-[500px]:size-10"><></></ColorPickerTrigger>
         <ColorPickerContent aria-label={label} align="end" className="w-[256px]">
           <ColorPickerArea />
           <div className="flex items-center gap-3">
@@ -499,17 +530,15 @@ export function ThemeStudio({ slug, theme = themes[slug], initialConfig }) {
                       <input type="search" placeholder="Find a color" aria-label="Find a color" value={colorSearch} onChange={event => setColorSearch(event.target.value)}
                         className="h-full w-full min-w-0 bg-transparent text-[13px] text-ink outline-none placeholder:text-faint focus-visible:outline-none" />
                     </label>
-                    {showBackgrounds && <details className="palette-group group border-t border-line py-1" key={search + ':background'} open>
-                      <summary className="flex min-h-9 list-none items-center gap-1.5 text-[13px] font-medium [&::-webkit-details-marker]:hidden"><Icon icon={ArrowRight01Icon} size={14} aria-hidden="true" className="text-faint transition-transform duration-200 ease-out-strong group-open:rotate-90" /> Background</summary>
+                    {showBackgrounds && <PaletteGroup title="Background" key={search + ':background'} defaultOpen>
                       {backgrounds.map(([name, label]) => (
                         <ColorField key={name} name={name} label={label} value={imported && !motionChanged ? swatchValue(imported.variants?.[name]?.canvas || (name === 'dark' && imported.canvas), values[name]) : values[name]} draft={drafts[name]} onSwatch={updateSwatch} onHex={updateHex} onCommit={clearDraft} />
                       ))}
-                    </details>}
+                    </PaletteGroup>}
                     {visibleGroups.map(([group, tokens]) => (
-                      <details className="palette-group group border-t border-line py-1" key={search + ':' + group} open={Boolean(search) || group === 'Workspace'}>
-                        <summary className="flex min-h-9 list-none items-center gap-1.5 text-[13px] font-medium [&::-webkit-details-marker]:hidden"><Icon icon={ArrowRight01Icon} size={14} aria-hidden="true" className="text-faint transition-transform duration-200 ease-out-strong group-open:rotate-90" /> {group}</summary>
+                      <PaletteGroup title={group} key={search + ':' + group} defaultOpen={Boolean(search) || group === 'Workspace'}>
                         {tokens.map(token => renderPaletteField(token, labelToken(token)))}
-                      </details>
+                      </PaletteGroup>
                     ))}
                     {!showBackgrounds && visibleGroups.length === 0 && <p className="settings-hint mt-1 text-xs text-muted">No colors match this search.</p>}
                   </div>
