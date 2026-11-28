@@ -35,12 +35,12 @@ export function SiteFooter() {
         <AsciiWordmark text="T3 themes" className="absolute inset-0 block size-full" />
       </div>
 
-      <div className={cn(container, 'relative flex flex-col gap-2 border-t border-line py-5 text-[13px] text-muted sm:flex-row sm:items-center sm:justify-between')}>
+      <div className={cn(container, 'relative flex flex-col gap-2 border-t border-line py-5 text-[13px] text-muted dark:text-ink sm:flex-row sm:items-center sm:justify-between')}>
         <p>
-          Made by <a className="font-medium text-ink-2 underline decoration-line-strong underline-offset-4 transition-colors hover:text-ink hover:decoration-ink" href="https://russel.is-a.dev">Russel</a>
+          Made by <a className="font-medium text-ink-2 underline decoration-line-strong dark:text-ink underline-offset-4 transition-colors hover:text-ink hover:decoration-ink" href="https://russel.is-a.dev">Russel</a>
         </p>
-        <p className="inline-flex items-center gap-2 text-faint">
-          Press <kbd className="grid h-5 min-w-5 place-items-center rounded-[5px] border border-line bg-surface-2 px-1 font-mono text-[11px] text-muted">D</kbd> to switch the lights
+        <p className="inline-flex items-center gap-2 text-faint dark:text-ink">
+          Press <kbd className="grid h-5 min-w-5 place-items-center rounded-[5px] border border-line bg-surface-2 px-1 font-mono text-[11px] text-muted dark:border-line-strong dark:text-ink">D</kbd> to switch the lights
         </p>
       </div>
     </footer>
