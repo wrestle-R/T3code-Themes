@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { AsciiField } from './ascii-field';
+import { AsciiWordmark } from './ascii-wordmark';
 import { cn, container } from '../lib/cn';
 
 const linkClass = 'text-muted transition-colors duration-150 hover:text-ink';
@@ -22,11 +22,8 @@ export function SiteFooter() {
         </div>
       </div>
 
-      <div aria-hidden="true" className="relative mt-10 select-none">
-        <AsciiField variant="tide" className="pointer-events-none absolute inset-x-0 bottom-0 block h-[62%] w-full [mask-image:linear-gradient(to_bottom,transparent,#000_35%)]" />
-        <p className="pixel-word relative block whitespace-nowrap text-center text-[clamp(64px,19vw,300px)] leading-[0.85] tracking-[-0.06em] [word-spacing:-0.12em]">
-          T3 themes
-        </p>
+      <div aria-hidden="true" className="relative mt-8 h-[clamp(120px,21vw,300px)] w-full select-none">
+        <AsciiWordmark text="T3 themes" className="absolute inset-0 block size-full" />
       </div>
 
       <div className={cn(container, 'relative flex flex-col gap-2 border-t border-line py-5 text-[13px] text-muted sm:flex-row sm:items-center sm:justify-between')}>
