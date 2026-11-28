@@ -2,6 +2,7 @@
 
 import { ArrowExpand01Icon, ArrowLeft01Icon, ArrowRight01Icon, Cancel01Icon, RotateLeft01Icon, Search01Icon, SidebarRightIcon, Upload04Icon } from '@hugeicons/core-free-icons';
 import Link from 'next/link';
+import { MenuPath } from './menu-path';
 import { Icon } from './glyph';
 import { useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
@@ -245,7 +246,7 @@ function SubagentTest({ parent, setParent, agents, running, spawn, finish, disab
 function InstallInstructions({ name }) {
   const steps = [
     'Download your theme JSON.',
-    <>In T3 Code, open <strong className="font-medium text-ink">Settings → Appearance</strong> and choose <strong className="font-medium text-ink">Import a file</strong>.</>,
+    <>In T3 Code, open <MenuPath items={['Settings', 'Appearance']} /> and choose <strong className="font-medium text-ink">Import a file</strong>.</>,
     <>Open the JSON and select <strong className="font-medium text-ink">{name}</strong> in the theme picker.</>,
   ];
   return (

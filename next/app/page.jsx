@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { ArrowDown01Icon, ArrowRight02Icon, Cursor01Icon, Download04Icon, FileCodeIcon, PaintBoardIcon } from '@hugeicons/core-free-icons';
+import { MenuPath } from './components/menu-path';
 import { Icon } from './components/glyph';
 import { getCatalog } from './lib/catalog';
 import { ThemeGallery } from './components/theme-gallery';
@@ -11,7 +12,7 @@ import { button, cn, container, eyebrow } from './lib/cn';
 
 const steps = [
   { glyph: Download04Icon, title: 'Download', body: 'Grab the JSON for any theme, or tune it in the studio and download your version.' },
-  { glyph: FileCodeIcon, title: 'Import', body: <>In T3 Code, open <b className="font-medium text-ink">Settings → Appearance</b> and choose <b className="font-medium text-ink">Import a file</b>.</> },
+  { glyph: FileCodeIcon, title: 'Import', body: <>In T3 Code, open <MenuPath items={['Settings', 'Appearance']} /> and choose <b className="font-medium text-ink">Import a file</b>.</> },
   { glyph: PaintBoardIcon, title: 'Apply', body: 'Open your JSON and pick the theme. Light and Dark both come along for the ride.' },
 ];
 
@@ -76,7 +77,7 @@ export default async function Collection() {
         <Reveal>
         <RevealItem as="p" className={eyebrow}>02 · Install</RevealItem>
         <RevealItem as="h2" id="install-title" className="mt-2 text-[28px] font-semibold tracking-[-0.035em] sm:text-[36px]">Install a theme</RevealItem>
-        <RevealItem as="p" className="mt-2 max-w-lg text-muted">Three steps and you’re swimming. Switch between Light and Dark any time in <b className="font-medium text-ink-2">Settings → Appearance</b>.</RevealItem>
+        <RevealItem as="p" className="mt-2 max-w-lg text-muted">Three steps and you’re swimming. Switch between Light and Dark any time in <MenuPath items={['Settings', 'Appearance']} />.</RevealItem>
         </Reveal>
         <Reveal as="ol" className="mt-8 grid gap-3 md:grid-cols-3" stagger={0.1}>
           {steps.map(({ glyph, title, body }, index) => (
