@@ -2,7 +2,7 @@ import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import Link from 'next/link';
 import localFont from 'next/font/local';
-import { Schibsted_Grotesk } from 'next/font/google';
+import { Geist } from 'next/font/google';
 import { HeaderShell, SiteNavigation } from './components/site-controls';
 import { PreviewStylesProvider } from './components/preview-styles';
 import { appearanceScript } from './components/theme-toggle';
@@ -11,7 +11,7 @@ import { githubSignInAvailable } from './lib/github-auth';
 import { cn, container } from './lib/cn';
 import './globals.css';
 
-const schibsted = Schibsted_Grotesk({ subsets: ['latin'], variable: '--font-schibsted', display: 'swap' });
+const geist = Geist({ subsets: ['latin'], variable: '--font-geist', display: 'swap' });
 
 // Departure Mono by Helena Zhang, SIL Open Font License 1.1.
 const departure = localFont({
@@ -46,7 +46,7 @@ function Wordmark() {
 export default async function RootLayout({ children }) {
   const previewCss = await readFile(join(process.cwd(), 'app', 'preview-frame.css'), 'utf8');
   return (
-    <html lang="en" suppressHydrationWarning className={cn(schibsted.variable, departure.variable)}>
+    <html lang="en" suppressHydrationWarning className={cn(geist.variable, departure.variable)}>
       <head>
         <script dangerouslySetInnerHTML={{ __html: appearanceScript }} />
       </head>
