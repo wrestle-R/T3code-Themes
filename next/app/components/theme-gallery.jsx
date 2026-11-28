@@ -221,7 +221,7 @@ function ThemeCaption({ theme, counts, likesAuth, busy, burst, onLike, onDownloa
   const { slug } = theme;
   const handle = theme.github?.split('github.com/')[1];
   return (
-    <article aria-labelledby={slug + '-title'} className="theme mx-auto mt-3 flex max-w-2xl animate-rise flex-col items-center text-center">
+    <article aria-labelledby={slug + '-title'} className="theme relative z-10 mx-auto -mt-[clamp(24px,7vw,100px)] flex max-w-2xl animate-rise flex-col items-center text-center">
       <Link href={'/' + slug}
         className="theme-title group inline-flex items-center gap-2 transition-colors hover:text-ink-2">
         <h2 id={slug + '-title'} className="text-[22px] font-semibold tracking-[-0.03em]">{theme.name}</h2>
