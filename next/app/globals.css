@@ -99,22 +99,19 @@
   input[type="search"]::-webkit-search-cancel-button { filter: grayscale(1); opacity: .5; }
 }
 
-/* Theme switch: the new appearance wipes across on a slant (after jh3y's View Transitions demo). */
-::view-transition-group(root) { animation-duration: 1.4s; }
-::view-transition-old(root) { animation: none; mix-blend-mode: normal; }
-::view-transition-new(root) {
-  mix-blend-mode: normal;
-  animation: reveal-light 1.4s cubic-bezier(0.65, 0, 0.35, 1) both;
-}
-:root[data-appearance="dark"]::view-transition-new(root) { animation-name: reveal-dark; }
-@keyframes reveal-dark {
-  from { clip-path: polygon(-30% 0, -30% 0, -15% 100%, -10% 115%); }
-  to { clip-path: polygon(-30% 0, 130% 0, 115% 100%, -10% 115%); }
-}
-@keyframes reveal-light {
-  from { clip-path: polygon(130% 0, 130% 0, 115% 100%, 110% 115%); }
-  to { clip-path: polygon(130% 0, -30% 0, -15% 100%, 110% 115%); }
-}
+/* Theme switch: the new appearance slides in over the old one, which eases back and dims.
+   Light arrives from the right, dark from the left. */
+::view-transition-group(root) { animation-duration: 1.6s; }
+::view-transition-old(root),
+::view-transition-new(root) { mix-blend-mode: normal; animation-duration: 1.6s; animation-timing-function: cubic-bezier(0.76, 0, 0.24, 1); animation-fill-mode: both; }
+::view-transition-old(root) { animation-name: slide-out-left; }
+::view-transition-new(root) { animation-name: slide-in-right; box-shadow: 0 0 80px 10px #0000004d; }
+:root[data-appearance="dark"]::view-transition-old(root) { animation-name: slide-out-right; }
+:root[data-appearance="dark"]::view-transition-new(root) { animation-name: slide-in-left; }
+@keyframes slide-in-right { from { transform: translateX(100%); } to { transform: translateX(0); } }
+@keyframes slide-in-left { from { transform: translateX(-100%); } to { transform: translateX(0); } }
+@keyframes slide-out-left { from { transform: translateX(0); filter: brightness(1); } to { transform: translateX(-30%); filter: brightness(0.6); } }
+@keyframes slide-out-right { from { transform: translateX(0); filter: brightness(1); } to { transform: translateX(30%); filter: brightness(0.6); } }
 
 /* Scrollbars that blend into the page. */
 html { scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--ink) 10%, transparent) transparent; }

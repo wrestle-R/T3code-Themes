@@ -15,8 +15,8 @@ function readAppearance() {
 }
 
 /**
- * Switches appearance with a slanted wipe (a View Transition clipped by a
- * moving polygon, after jh3y's demo). Press D anywhere to switch.
+ * Switches appearance by sliding the new look in over the old one (a View
+ * Transition, styled in globals.css). Press D anywhere to switch.
  * Browsers without View Transitions switch instantly.
  */
 export function ThemeToggle() {

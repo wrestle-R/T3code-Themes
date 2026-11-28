@@ -7,6 +7,7 @@ import { HeaderShell, SiteNavigation } from './components/site-controls';
 import { PreviewStylesProvider } from './components/preview-styles';
 import { appearanceScript } from './components/theme-toggle';
 import { SiteFooter } from './components/site-footer';
+import { SmoothAnchors } from './components/smooth-anchors';
 import { githubSignInAvailable } from './lib/github-auth';
 import { cn, container } from './lib/cn';
 import './globals.css';
@@ -63,6 +64,7 @@ export default async function RootLayout({ children }) {
         </HeaderShell>
         <PreviewStylesProvider css={previewCss}>{children}</PreviewStylesProvider>
         <SiteFooter />
+        <SmoothAnchors />
       </body>
     </html>
   );
