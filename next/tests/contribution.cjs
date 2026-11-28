@@ -11,6 +11,14 @@ async function readDownload(page, action, filename) {
   return JSON.parse(await readFile(await download.path(), 'utf8'));
 }
 
+// The gallery shows one theme at a time under its carousel; searching brings a theme to the front.
+async function showTheme(page, name, query = name) {
+  await page.getByRole('searchbox', { name: 'Search themes' }).fill(query);
+  const card = page.getByRole('article', { name, exact: true });
+  await card.waitFor();
+  return card;
+}
+
 async function main() {
   const slug = process.env.CONTRIBUTION_SLUG;
   assert.match(slug || '', /^[a-z0-9]+(?:-[a-z0-9]+)*$/);
@@ -21,8 +29,8 @@ async function main() {
   try {
     const page = await browser.newPage();
     await page.goto(site);
-    const card = page.getByRole('article').filter({ has: page.locator('h2[id="' + slug + '-title"]') });
-    await card.getByRole('heading', { name: theme.name, exact: true }).waitFor();
+    const card = await showTheme(page, theme.name);
+    assert.equal(await card.locator('h2[id="' + slug + '-title"]').count(), 1);
     for (const tag of tags) await card.getByRole('button', { name: tag, exact: true }).waitFor();
     assert.deepEqual(await readDownload(page, card.getByRole('link', { name: 'Download ' + theme.name + ' JSON' }), slug + '.json'), expected);
     await card.getByRole('link', { name: theme.name, exact: true }).click();

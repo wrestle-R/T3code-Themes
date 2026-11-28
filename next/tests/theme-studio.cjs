@@ -486,12 +486,20 @@ async function testBlockworks(browser) {
   await page.close();
 }
 
+// The gallery shows one theme at a time under its carousel; searching brings a theme to the front.
+async function showTheme(page, name, query = name) {
+  await page.getByRole('searchbox', { name: 'Search themes' }).fill(query);
+  const card = page.getByRole('article', { name, exact: true });
+  await card.waitFor();
+  return card;
+}
+
 async function testNightfall(browser) {
   const page = await browser.newPage({ viewport: { width: 1440, height: 950 } });
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
   await page.goto(site);
-  const gallery = page.getByRole('article', { name: 'Nightfall' });
+  const gallery = await showTheme(page, 'Nightfall');
   const originalResponse = await page.request.get(new URL('/downloads/nightfall-christmas.json', site).href);
   assert.ok(originalResponse.ok());
   const original = await originalResponse.json();
@@ -604,7 +612,7 @@ async function testNightfall(browser) {
   assert.equal(await defaultsPage.getByRole('article', { name: 'Dark texture', exact: true }).count(), 0);
   // The gallery shows captured previews; each theme's default model shows in its studio preview.
   for (const [name, slug] of [['Koi pond', 'koi-pond'], ['Nightfall', 'nightfall-christmas'], ['Minecraft', 'minecraft'], ['Minecraft Retro', 'minecraft-retro']]) {
-    assert.equal(await defaultsPage.getByRole('article', { name, exact: true }).count(), 1);
+    await showTheme(defaultsPage, name, name === 'Minecraft' ? 'Deepslate' : name);
     await defaultsPage.goto(new URL('/' + slug, site).href);
     const frame = defaultsPage.frameLocator('.studio-viewport iframe');
     const picker = frame.locator('[data-chat-provider-model-picker-label]');

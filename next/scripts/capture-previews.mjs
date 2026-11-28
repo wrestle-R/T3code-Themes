@@ -19,7 +19,7 @@ await mkdir(out, { recursive: true });
 
 const browser = await chromium.launch();
 try {
-  const page = await browser.newPage({ viewport: { width: 1500, height: 940 }, deviceScaleFactor: 1 });
+  const page = await browser.newPage({ viewport: { width: 1400, height: 1000 }, deviceScaleFactor: 1 });
   for (const slug of slugs) {
     await page.goto(new URL('/' + slug, site).href, { waitUntil: 'networkidle' });
     await page.locator('.preview[aria-busy=false]').waitFor();

@@ -46,6 +46,8 @@ export interface FlexCarouselProps extends Partial<PresetValues> {
   interval?: number;
   captions?: boolean;
   captureWheel?: boolean;
+  /** Zoom each image slightly and pan it as its card moves. Turn off to show images uncropped. */
+  parallax?: boolean;
   onChange?: (index: number, item: FlexCarouselItem) => void;
   onSelect?: (index: number, item: FlexCarouselItem) => void;
   className?: string;
@@ -63,6 +65,7 @@ interface Settings extends PresetValues {
   autoplay: boolean;
   interval: number;
   captureWheel: boolean;
+  parallax: boolean;
 }
 
 interface Slot {
@@ -258,6 +261,7 @@ uniform float uRadius;
 uniform float uAlpha;
 uniform float uReady;
 uniform float uShift;
+uniform float uZoom;
 uniform float uDpr;
 uniform vec3 uPlaceholder;
 in vec2 vUv;
@@ -276,7 +280,7 @@ void main() {
   float cardAspect = uSize.x / uSize.y;
   float imageAspect = uImage.x / max(uImage.y, 1.0);
   vec2 scale = imageAspect > cardAspect ? vec2(cardAspect / imageAspect, 1.0) : vec2(1.0, imageAspect / cardAspect);
-  scale /= 1.08;
+  scale /= uZoom;
   vec2 uv = vec2(local.x, 1.0 - local.y);
   uv = (uv - 0.5) * scale + 0.5;
   uv.x += uShift * (1.0 - scale.x) * 0.5;
@@ -412,6 +416,7 @@ const FlexCarousel = ({
   interval = 4,
   captions = true,
   captureWheel = true,
+  parallax = true,
   onChange,
   onSelect,
   className = '',
@@ -456,7 +461,8 @@ const FlexCarousel = ({
       focusOnClick,
       autoplay,
       interval,
-      captureWheel
+      captureWheel,
+      parallax
     };
     engineRef.current?.wake();
   });
@@ -505,6 +511,7 @@ const FlexCarousel = ({
         uAlpha: { value: 1 },
         uReady: { value: 0 },
         uShift: { value: 0 },
+        uZoom: { value: 1.08 },
         uDpr: { value: 1 },
         uPlaceholder: { value: [0.5, 0.5, 0.5] }
       }
@@ -1067,7 +1074,8 @@ const FlexCarousel = ({
           cardProgram.uniforms.uImage.value = slot.image;
           cardProgram.uniforms.uAlpha.value = draw.alpha;
           cardProgram.uniforms.uReady.value = slot.ready;
-          cardProgram.uniforms.uShift.value = reducedMotion ? 0 : Math.max(-1, Math.min(1, draw.rel / (width * 0.75)));
+          cardProgram.uniforms.uShift.value = reducedMotion || !s.parallax ? 0 : Math.max(-1, Math.min(1, draw.rel / (width * 0.75)));
+          cardProgram.uniforms.uZoom.value = s.parallax ? 1.08 : 1;
           cardProgram.uniforms.uPlaceholder.value = slot.color;
           renderer.render({ scene: cardMesh, target, clear: first });
           first = false;

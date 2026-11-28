@@ -200,88 +200,69 @@ export function ThemeGallery({ catalog }) {
       )}
 
       {visible.length > 0 && <>
-        {/* The live row: an infinite FlexCarousel of each theme's preview. Click the front card to open it. */}
-        <div className="relative -mx-4 h-[clamp(320px,46vw,580px)] sm:-mx-6 lg:mx-[calc(-50vw+50%)]">
+        {/* An endless FlexCarousel of each theme's preview. Click the front card to open it. */}
+        <div className="relative left-1/2 h-[clamp(340px,48vw,680px)] w-screen -translate-x-1/2">
           <FlexCarousel key={carouselKey} className="text-ink"
             items={visible.map(theme => ({ src: theme.image, alt: theme.name + ' theme preview', title: theme.name, subtitle: theme.author }))}
-            cardHeight={0.78} gap={22} radius={18} fit="landscape" captions={false} autoplay interval={4.5}
-            focusOnClick={false} captureWheel={false} intro="rise"
+            cardHeight={0.6} gap={28} radius={16} fit="natural" captions={false} autoplay interval={4.5}
+            focusOnClick={false} captureWheel={false} parallax={false} preset="ribbon" bend={0.16} intro="rise"
             onChange={index => setActive(index)}
             onSelect={index => router.push('/' + visible[index].slug)} />
         </div>
-        {current && (
-          <div key={current.slug} className="mx-auto mt-2 flex max-w-xl animate-rise flex-col items-center text-center">
-            <Link href={'/' + current.slug} aria-label={'Open ' + current.name + ' in the studio'}
-              className="group inline-flex items-center gap-2 text-[22px] font-semibold tracking-[-0.03em] transition-colors hover:text-ink-2">
-              {current.name}
-              <Icon icon={ArrowUpRight01Icon} size={18} className="text-muted transition-transform duration-200 ease-out-strong group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
-            </Link>
-            <p className="mt-1 text-sm text-muted">{current.description}</p>
-          </div>
-        )}
-
-        <div className="mt-14">
-          <p className="mb-3 font-mono text-[11px] uppercase tracking-[0.14em] text-faint">All themes</p>
-          <div className="theme-grid grid gap-px overflow-hidden rounded-2xl border border-line bg-line">
-            {visible.map((theme, index) => {
-              const { slug } = theme;
-              const counts = stats?.[slug];
-              const handle = theme.github?.split('github.com/')[1];
-              const isCurrent = index === active;
-              return (
-                <article key={slug} aria-labelledby={slug + '-title'} data-current={isCurrent || undefined}
-                  className="theme group/card grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-4 gap-y-2 bg-surface px-3 py-3 transition-colors duration-200 hover:bg-surface-2 data-current:bg-surface-2 sm:grid-cols-[auto_minmax(0,1.4fr)_minmax(0,1fr)_auto] sm:px-4">
-                  <Link href={'/' + slug} tabIndex={-1} aria-hidden="true" className="relative block h-12 w-[76px] overflow-hidden rounded-lg border border-line bg-surface-3 sm:h-14 sm:w-[90px]">
-                    <img src={theme.image} alt="" loading="lazy" className="size-full object-cover transition-transform duration-500 ease-out-strong group-hover/card:scale-105" />
-                  </Link>
-                  <div className="min-w-0">
-                    <Link className="theme-title inline-flex max-w-full items-center gap-1.5" href={'/' + slug}>
-                      <h2 id={slug + '-title'} className="truncate text-[15px] font-semibold tracking-[-0.02em]">{theme.name}</h2>
-                    </Link>
-                    <p className="truncate text-[13px] text-muted">{theme.description}</p>
-                    <div className="mt-1.5 flex flex-wrap items-center gap-1 sm:hidden">
-                      {theme.github ? <a href={theme.github} className="mr-1 text-[12px] font-medium text-ink-2">{theme.author}</a> : <span className="mr-1 text-[12px] font-medium text-ink-2">{theme.author}</span>}
-                    </div>
-                  </div>
-                  <div className="hidden min-w-0 flex-wrap items-center gap-1 sm:flex">
-                    <span className="mr-1.5 inline-flex items-center gap-1.5 text-[13px]">
-                      {handle && <img src={`https://github.com/${handle}.png?size=40`} alt="" width={18} height={18} loading="lazy" className="size-[18px] rounded-full border border-line" />}
-                      {theme.github ? <a href={theme.github} className="font-medium text-ink-2 transition-colors hover:text-ink">{theme.author}</a> : <span className="font-medium text-ink-2">{theme.author}</span>}
-                    </span>
-                    {theme.tags.map(value => (
-                      <button type="button" key={value} onClick={() => setTag(value)}
-                        className="h-6 rounded-full border border-line px-2 font-mono text-[10.5px] text-faint transition-[color,border-color] duration-150 hover:border-line-strong hover:text-ink">
-                        {value}
-                      </button>
-                    ))}
-                  </div>
-                  <div className="theme-engagement flex items-center gap-1">
-                    <button type="button" aria-pressed={likesAuth === 'signed-in' ? Boolean(counts?.liked) : undefined}
-                      aria-label={(likesAuth === 'sign-in' ? 'Sign in with GitHub to like ' : 'Like ') + theme.name}
-                      disabled={!counts || likesAuth === 'unavailable'} aria-disabled={busy || undefined} onClick={() => { if (!busy) like(slug); }}
-                      className={cn('relative inline-flex h-8 items-center gap-1.5 rounded-full px-2.5 font-mono text-xs transition-[color,background-color,transform] duration-150 ease-out-strong hover:bg-surface-3 active:scale-[.94] disabled:opacity-60',
-                        counts?.liked ? 'text-love' : 'text-muted hover:text-ink')}>
-                      <Burst trigger={bursts[slug]} />
-                      <motion.span key={bursts[slug] || 0} className="grid place-items-center"
-                        initial={bursts[slug] ? { scale: 0.6 } : false} animate={{ scale: 1 }}
-                        transition={{ type: 'spring', duration: 0.45, bounce: 0.5 }}>
-                        <Icon icon={FavouriteIcon} size={14} strokeWidth={1.9} className={counts?.liked ? '[&_path]:fill-current' : undefined} />
-                      </motion.span>
-                      <Rolling value={counts?.likes ?? '–'} />
-                    </button>
-                    <a href={'/api/theme-download/' + slug} download onClick={event => download(event, slug)}
-                      aria-disabled={busy || undefined} aria-label={'Download ' + theme.name + ' JSON'}
-                      className="group/dl inline-flex h-8 items-center gap-1.5 rounded-full border border-line pl-2.5 pr-3 font-mono text-xs text-ink-2 transition-[color,background-color,border-color,transform] duration-150 ease-out-strong hover:border-line-strong hover:text-ink active:scale-[.95]">
-                      <Icon icon={Download04Icon} size={14} strokeWidth={1.9} className="transition-transform duration-200 ease-out-strong group-hover/dl:translate-y-px" />
-                      <span className="download-count"><Rolling value={counts?.downloads ?? '–'} /></span>
-                    </a>
-                  </div>
-                </article>
-              );
-            })}
-          </div>
-        </div>
+        {current && <ThemeCaption key={current.slug} theme={current} counts={stats?.[current.slug]} likesAuth={likesAuth} busy={busy}
+          burst={bursts[current.slug]} onLike={() => { if (!busy) like(current.slug); }} onDownload={event => download(event, current.slug)} onTag={setTag} />}
       </>}
     </>
+  );
+}
+
+/** The front theme's name, author and counts, under the carousel. */
+function ThemeCaption({ theme, counts, likesAuth, busy, burst, onLike, onDownload, onTag }) {
+  const { slug } = theme;
+  const handle = theme.github?.split('github.com/')[1];
+  return (
+    <article aria-labelledby={slug + '-title'} className="theme mx-auto mt-3 flex max-w-2xl animate-rise flex-col items-center text-center">
+      <Link href={'/' + slug}
+        className="theme-title group inline-flex items-center gap-2 transition-colors hover:text-ink-2">
+        <h2 id={slug + '-title'} className="text-[22px] font-semibold tracking-[-0.03em]">{theme.name}</h2>
+        <Icon icon={ArrowUpRight01Icon} size={18} className="text-muted transition-transform duration-200 ease-out-strong group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
+      </Link>
+      <p className="mt-1 text-pretty text-sm text-muted">{theme.description}</p>
+      <div className="mt-4 flex flex-wrap items-center justify-center gap-x-3 gap-y-2">
+        <span className="inline-flex items-center gap-1.5 text-[13px]">
+          {handle && <img src={`https://github.com/${handle}.png?size=40`} alt="" width={18} height={18} loading="lazy" className="size-[18px] rounded-full border border-line" />}
+          {theme.github ? <a href={theme.github} className="font-medium text-ink-2 transition-colors hover:text-ink">{theme.author}</a> : <span className="font-medium text-ink-2">{theme.author}</span>}
+        </span>
+        <span className="flex flex-wrap justify-center gap-1">
+          {theme.tags.map(value => (
+            <button type="button" key={value} onClick={() => onTag(value)}
+              className="h-6 rounded-full border border-line px-2 font-mono text-[10.5px] text-faint transition-[color,border-color] duration-150 hover:border-line-strong hover:text-ink">
+              {value}
+            </button>
+          ))}
+        </span>
+        <span className="theme-engagement flex items-center gap-1">
+          <button type="button" aria-pressed={likesAuth === 'signed-in' ? Boolean(counts?.liked) : undefined}
+            aria-label={(likesAuth === 'sign-in' ? 'Sign in with GitHub to like ' : 'Like ') + theme.name}
+            disabled={!counts || likesAuth === 'unavailable'} aria-disabled={busy || undefined} onClick={onLike}
+            className={cn('relative inline-flex h-8 items-center gap-1.5 rounded-full px-2.5 font-mono text-xs transition-[color,background-color,transform] duration-150 ease-out-strong hover:bg-surface-3 active:scale-[.94] disabled:opacity-60',
+              counts?.liked ? 'text-love' : 'text-muted hover:text-ink')}>
+            <Burst trigger={burst} />
+            <motion.span key={burst || 0} className="grid place-items-center"
+              initial={burst ? { scale: 0.6 } : false} animate={{ scale: 1 }}
+              transition={{ type: 'spring', duration: 0.45, bounce: 0.5 }}>
+              <Icon icon={FavouriteIcon} size={14} strokeWidth={1.9} className={counts?.liked ? '[&_path]:fill-current' : undefined} />
+            </motion.span>
+            <Rolling value={counts?.likes ?? '–'} />
+          </button>
+          <a href={'/api/theme-download/' + slug} download onClick={onDownload}
+            aria-disabled={busy || undefined} aria-label={'Download ' + theme.name + ' JSON'}
+            className="group/dl inline-flex h-8 items-center gap-1.5 rounded-full border border-line pl-2.5 pr-3 font-mono text-xs text-ink-2 transition-[color,background-color,border-color,transform] duration-150 ease-out-strong hover:border-line-strong hover:text-ink active:scale-[.95]">
+            <Icon icon={Download04Icon} size={14} strokeWidth={1.9} className="transition-transform duration-200 ease-out-strong group-hover/dl:translate-y-px" />
+            <span className="download-count"><Rolling value={counts?.downloads ?? '–'} /></span>
+          </a>
+        </span>
+      </div>
+    </article>
   );
 }
