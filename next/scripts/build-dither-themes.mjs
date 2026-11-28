@@ -524,7 +524,7 @@ function darkPalette(canvas, accent, accentForeground = '#0b0b0c') {
     surface: '#121214', surfaceRaised: '#141416', surfaceOverlay: '#18181b', messageSurface: '#1a1a1d', messageForeground: '#ededea',
     accent, accentForeground, focus: accent, codeBackground: '#121214',
   };
-  return { appearance: 'dark', canvas, accent, colors, variants: { light: { ...colors }, dark: { ...colors } } };
+  return { appearance: 'dark', canvas, accent, colors, variants: { light: { ...colors } } };
 }
 
 function reefTheme(s) {
