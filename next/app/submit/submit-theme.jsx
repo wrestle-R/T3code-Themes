@@ -14,7 +14,7 @@ const labelClass = 'grid gap-1.5 text-[13px] font-medium text-ink-2';
 const contributor = { name: 'Contributor', github: 'contributor' };
 const empty = { sourceMode: 'paste', source: '', fileSource: '', fileName: '', description: '', tags: '', website: '' };
 
-export function SubmitTheme({ session, canSignIn }) {
+export function SubmitTheme({ session, canSignIn, intro }) {
   const [draft, setDraft] = useState(empty);
   const [error, setError] = useState('');
   const [pullRequest, setPullRequest] = useState('');
@@ -122,48 +122,46 @@ export function SubmitTheme({ session, canSignIn }) {
   }
 
   if (!session) return (
-    <div className="submit-layout grid gap-4 lg:h-full lg:min-h-0 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]">
-      <div className="grid content-start gap-4 lg:min-h-0 lg:overflow-auto lg:[scrollbar-width:none]">
-        <div className="grid justify-items-start gap-3.5 rounded-2xl border border-line bg-surface p-5 shadow-card">
-          <div className="flex items-center gap-3">
-            <span className="grid size-9 shrink-0 place-items-center rounded-[10px] bg-ink text-bg"><Icon icon={GitPullRequestIcon} size={17} /></span>
-            <h2 className="text-lg font-semibold tracking-[-0.02em]">{canSignIn ? 'Your theme, one pull request away' : 'Open a pull request'}</h2>
+    <div className="submit-layout grid gap-8 lg:min-h-0 lg:flex-1 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.25fr)] lg:gap-10">
+      <div className="flex min-w-0 flex-col gap-6 lg:min-h-0 lg:overflow-auto lg:[scrollbar-width:none]">
+        {intro}
+        {canSignIn ? (
+          <div className="grid justify-items-start gap-4">
+            <p className="max-w-md text-sm leading-relaxed text-ink-2">Sign in, paste your JSON and the gallery opens the pull request from your account. Nothing is published until it’s reviewed.</p>
+            <button type="button" className={button({ variant: 'primary', className: 'rounded-full pl-4 pr-5' })} onClick={() => signIn('github', { callbackUrl: '/submit' })}>
+              <Icon icon={GitPullRequestIcon} size={16} /> Continue with GitHub
+            </button>
           </div>
-          {canSignIn ? (
-            <>
-              <p className="text-sm leading-relaxed text-muted">Sign in, paste your JSON and the gallery opens the pull request from your account. Nothing is published until it’s reviewed.</p>
-              <button type="button" className={button({ variant: 'primary', className: 'rounded-full' })} onClick={() => signIn('github', { callbackUrl: '/submit' })}>
-                Continue with GitHub
-              </button>
-            </>
-          ) : (
-            <>
-              <ol className="grid w-full gap-2 text-sm text-ink-2">
-                {[
-                  'Wrap your theme in the package format (see the example).',
-                  <>Save it as <code className="rounded bg-surface-2 px-1.5 py-0.5 font-mono text-[12px]">next/community/&lt;slug&gt;.json</code>, the slug matching the theme ID.</>,
-                  'Open a pull request. GitHub Actions checks it and the gallery picks it up.',
-                ].map((step, index) => (
-                  <li key={index} className="flex gap-3 leading-snug">
-                    <span className="mt-0.5 grid size-5 shrink-0 place-items-center rounded-full bg-surface-3 font-mono text-[10.5px] text-ink">{index + 1}</span>
-                    <span className="leading-relaxed">{step}</span>
-                  </li>
-                ))}
-              </ol>
-              <a className={button({ variant: 'primary', size: 'sm', className: 'rounded-full px-4' })} href="https://github.com/wrestle-R/T3code-Themes/new/main/next/community?filename=your-theme.json">
-                Add a file on GitHub <Icon icon={ArrowUpRight01Icon} size={15} />
-              </a>
-            </>
-          )}
-        </div>
-        <Checklist />
+        ) : (
+          <div className="grid justify-items-start gap-5">
+            <ol className="relative grid gap-4 text-sm text-ink-2">
+              <span aria-hidden="true" className="absolute bottom-3 left-[11.5px] top-3 w-px bg-line-strong" />
+              {[
+                ['Wrap it', 'Put your theme in the package format, like the example.'],
+                ['Save it', <>As <code className="rounded bg-surface-2 px-1.5 py-0.5 font-mono text-[12px] text-ink">next/community/&lt;slug&gt;.json</code>.</>],
+                ['Open a pull request', 'Actions checks it, then the gallery picks it up.'],
+              ].map(([title, body], index) => (
+                <li key={index} className="relative flex gap-3.5">
+                  <span className="relative grid size-6 shrink-0 place-items-center rounded-full border border-line-strong bg-bg font-mono text-[11px] text-ink">{index + 1}</span>
+                  <span className="pt-0.5 leading-relaxed"><strong className="block font-semibold text-ink">{title}</strong><span className="text-muted">{body}</span></span>
+                </li>
+              ))}
+            </ol>
+            <a className={button({ variant: 'primary', className: 'rounded-full pl-4 pr-5' })} href="https://github.com/wrestle-R/T3code-Themes/new/main/next/community?filename=your-theme.json">
+              <Icon icon={GitPullRequestIcon} size={16} /> Add a file on GitHub <Icon icon={ArrowUpRight01Icon} size={15} className="-mr-1 text-bg/60" />
+            </a>
+          </div>
+        )}
+        <Checklist className="lg:mt-auto" />
       </div>
       <JsonWorkbench />
     </div>
   );
 
   return (
-    <form className="submit-layout submit-form grid gap-4 lg:h-full lg:min-h-0 lg:grid-cols-[minmax(0,1.5fr)_minmax(280px,1fr)]" onSubmit={event => {
+    <>
+    <div className="mb-6">{intro}</div>
+    <form className="submit-layout submit-form grid gap-4 lg:min-h-0 lg:flex-1 lg:grid-cols-[minmax(0,1.5fr)_minmax(280px,1fr)]" onSubmit={event => {
       event.preventDefault();
       submitDraft(draft);
     }}>
@@ -234,6 +232,7 @@ export function SubmitTheme({ session, canSignIn }) {
         </p>
       </div>
     </form>
+    </>
   );
 }
 
@@ -265,7 +264,7 @@ function JsonWorkbench() {
     } catch {}
   }
   return (
-    <div className="flex min-h-0 flex-col overflow-hidden rounded-2xl border border-line bg-surface shadow-card">
+    <div className="flex min-h-[420px] flex-col overflow-hidden rounded-2xl border border-line bg-surface/85 shadow-card backdrop-blur-md lg:min-h-0">
       <div className="flex h-12 shrink-0 items-center justify-between gap-2 border-b border-line pl-2 pr-1.5">
         <div role="tablist" aria-label="JSON" className="relative flex gap-0.5">
           {[['check', 'Check your JSON'], ['example', 'Example package']].map(([id, label]) => (
@@ -284,9 +283,17 @@ function JsonWorkbench() {
         )}
       </div>
       {tab === 'check' ? (
-        <div className="flex min-h-0 flex-1 flex-col p-3">
-          <JsonEditor value={source} onChange={setSource} label="JSON to check" rows={10} fill className="flex-1"
-            placeholder="Paste a theme or a full package to catch problems before you open the pull request" />
+        <div className="relative flex min-h-0 flex-1 flex-col p-3">
+          <JsonEditor value={source} onChange={setSource} label="JSON to check" rows={10} fill className="flex-1" placeholder="" />
+          {!source && (
+            <div className="pointer-events-none absolute left-[56px] right-3 top-3 bottom-[52px] grid place-items-center px-4 text-center">
+              <div className="grid justify-items-center gap-3">
+                <span className="font-mono text-[13px] leading-relaxed text-faint">{'{ paste a theme or a package }'}</span>
+                <p className="max-w-xs text-[13px] text-muted">Problems show up as you type: bad colors, unknown roles, size, no motion.</p>
+                <button type="button" onClick={() => setSource(template + '\n')} className={button({ size: 'sm', className: 'pointer-events-auto rounded-full' })}>Load the example</button>
+              </div>
+            </div>
+          )}
         </div>
       ) : (
         <pre className="min-h-0 flex-1 overflow-auto whitespace-pre-wrap break-words p-4 font-mono text-[12.5px] leading-relaxed text-ink-2 [scrollbar-width:thin]"><code>{template}</code></pre>
@@ -295,7 +302,7 @@ function JsonWorkbench() {
   );
 }
 
-function Checklist() {
+function Checklist({ className }) {
   const items = [
     ['Give it motion', 'color-only themes are discouraged'],
     ['One look per agent', 'Claude, OpenAI, Gemini and OpenCode'],
@@ -303,7 +310,7 @@ function Checklist() {
     ['Tag it', '1–5 tags and a short description'],
   ];
   return (
-    <div className="rounded-2xl border border-line bg-surface/70 p-5 backdrop-blur-sm">
+    <div className={cn('rounded-2xl border border-line bg-surface/60 p-5 backdrop-blur-md', className)}>
       <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-faint">Before you submit</p>
       <ul className="mt-3 grid gap-2">
         {items.map(([title, body]) => (
