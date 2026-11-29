@@ -201,7 +201,7 @@ export function ThemeGallery({ catalog }) {
 
       {visible.length > 0 && <>
         {/* An endless FlexCarousel of each theme's preview. Click the front card to open it. */}
-        <div className="relative left-1/2 h-[clamp(340px,48vw,680px)] w-screen -translate-x-1/2">
+        <div className="relative mx-[calc(50%-50vw)] h-[clamp(340px,48vw,680px)] w-screen">
           <FlexCarousel key={carouselKey} className="text-ink"
             items={visible.map(theme => ({ src: theme.image, alt: theme.name + ' theme preview', title: theme.name, subtitle: theme.author }))}
             cardHeight={0.6} gap={28} radius={16} fit="natural" captions={false} autoplay interval={4.5}
