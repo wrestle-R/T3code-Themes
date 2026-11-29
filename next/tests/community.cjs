@@ -33,6 +33,22 @@ async function main() {
     ? await firefox.launch()
     : await chromium.launch({ executablePath: process.env.CHROME_PATH || undefined });
   try {
+    const fallbackPage = await browser.newPage();
+    const fallbackErrors = [];
+    fallbackPage.on('pageerror', error => fallbackErrors.push(error.message));
+    await fallbackPage.addInitScript(() => {
+      const getContext = HTMLCanvasElement.prototype.getContext;
+      HTMLCanvasElement.prototype.getContext = function (type, ...args) {
+        return type.startsWith('webgl') ? null : getContext.call(this, type, ...args);
+      };
+    });
+    await fallbackPage.goto(site);
+    await showTheme(fallbackPage, 'Minecraft Retro');
+    const fallbackCard = fallbackPage.getByRole('button').filter({ has: fallbackPage.getByRole('img', { name: 'Minecraft Retro theme preview', exact: true }) });
+    await fallbackCard.click();
+    await fallbackPage.waitForURL(new URL('/minecraft-retro', site).href);
+    assert.deepEqual(fallbackErrors, [], 'The gallery works without WebGL');
+    await fallbackPage.close();
     const page = await browser.newPage();
     // Reproduce the production report where an iframe stylesheet failed to load.
     await page.route('**/preview.css', route => route.abort());

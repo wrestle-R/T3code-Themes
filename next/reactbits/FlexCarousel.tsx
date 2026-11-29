@@ -430,6 +430,7 @@ const FlexCarousel = ({
   const [active, setActive] = useState(0);
   const [revealed, setRevealed] = useState(false);
   const [focusOpen, setFocusOpen] = useState(false);
+  const [fallback, setFallback] = useState(false);
 
   const base = BEND_PRESETS[preset] || BEND_PRESETS.liquid;
   const pick = <K extends keyof PresetValues>(value: PresetValues[K] | undefined, key: K): PresetValues[K] =>
@@ -475,7 +476,14 @@ const FlexCarousel = ({
     const container = containerRef.current;
     if (!container) return undefined;
 
+    const canvasElement = document.createElement('canvas');
+    const attributes = { alpha: true, premultipliedAlpha: true, antialias: false, depth: false };
+    if (!canvasElement.getContext('webgl2', attributes)) {
+      setFallback(true);
+      return undefined;
+    }
     const renderer = new Renderer({
+      canvas: canvasElement,
       dpr: Math.min(window.devicePixelRatio || 1, 2),
       alpha: true,
       premultipliedAlpha: true,
@@ -1399,6 +1407,17 @@ const FlexCarousel = ({
       tabIndex={0}
     >
       <style>{STYLE}</style>
+      {fallback && (
+        <div className="flex h-full items-center gap-4 overflow-x-auto px-4">
+          {list.map((item, index) => (
+            <button key={item.src} type="button" className="shrink-0" style={{ width: 'min(80vw, 640px)' }}
+              onFocus={() => { setActive(index); callbacksRef.current.onChange?.(index, item); }}
+              onClick={() => callbacksRef.current.onSelect?.(index, item)}>
+              <img src={item.src} alt={item.alt || item.title || `Image ${index + 1}`} className="max-h-full w-full rounded-2xl object-contain" />
+            </button>
+          ))}
+        </div>
+      )}
       {captions && current && revealed && (
         <div
           className="pointer-events-none absolute inset-x-0 top-[calc(50%_+_var(--flex-carousel-half)_*_var(--flex-carousel-lift,1)_+_22px)] flex flex-col items-center gap-1.5 px-4 text-center animate-[flex-carousel-reveal_900ms_ease_both] motion-reduce:animate-none"
