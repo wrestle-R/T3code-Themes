@@ -30,6 +30,10 @@ async function main() {
     const page = await browser.newPage();
     await page.goto(site);
     const card = await showTheme(page, theme.name);
+    // Exercise the generated fallback even when a captured gallery preview exists.
+    const imageResponse = await page.request.get(site + '/api/theme-card/' + slug);
+    assert.equal(imageResponse.status(), 200, 'generated preview must render');
+    assert.match(imageResponse.headers()['content-type'], /image\/png/);
     assert.equal(await card.locator('h2[id="' + slug + '-title"]').count(), 1);
     for (const tag of tags) await card.getByRole('button', { name: tag, exact: true }).waitFor();
     assert.deepEqual(await readDownload(page, card.getByRole('link', { name: 'Download ' + theme.name + ' JSON' }), slug + '.json'), expected);
@@ -37,6 +41,17 @@ async function main() {
     await page.waitForURL('**/' + slug);
     await page.locator('.preview[aria-busy=false]').waitFor();
     assert.deepEqual(await readDownload(page, page.getByRole('button', { name: 'Download JSON' }), slug + '.json'), expected);
+    if (theme.variants?.light) {
+      await page.keyboard.press('Escape');
+      await page.getByRole('radio', { name: 'Light', exact: true }).check();
+      const frame = page.frameLocator('.studio-viewport iframe');
+      assert.equal(await frame.locator('html').evaluate(el => el.classList.contains('dark')), false);
+      if (theme.variants.light.canvas) {
+        assert.equal(await frame.locator('.demo').evaluate(el => getComputedStyle(el).getPropertyValue('--background').trim()), theme.variants.light.canvas);
+      }
+      await page.getByRole('radio', { name: 'Dark', exact: true }).check();
+      assert.equal(await frame.locator('html').evaluate(el => el.classList.contains('dark')), true);
+    }
     console.log('Contributed theme appeared in the gallery and downloaded valid JSON from both entry points.');
   } finally {
     await browser.close();

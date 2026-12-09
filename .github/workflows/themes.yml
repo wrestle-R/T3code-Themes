@@ -25,6 +25,8 @@ jobs:
           node-version: 24
       - working-directory: next
         run: npm ci
+      - working-directory: next
+        run: npm run test:submission
       # Check out only the base. The contribution enters the build as validated JSON data.
       - name: Check the contribution scope and theme package
         id: submission
@@ -68,12 +70,15 @@ jobs:
       - working-directory: next
         run: npm ci
       - working-directory: next
+        run: npm run test:submission
+      - working-directory: next
         run: npx playwright install --with-deps chromium firefox
       - working-directory: next
         run: npm run build
       - working-directory: next
         run: |
           npm run start -- --port 3000 &
+          CONTRIBUTION_SLUG=knights-vigil npm run test:contribution
           npm run test:community
           THEME_TEST_BROWSER=firefox npm run test:community
           npm run test:browser

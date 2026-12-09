@@ -8,6 +8,7 @@
     "start": "next start",
     "test:browser": "node tests/theme-studio.cjs",
     "test:minecraft": "node tests/minecraft-routes.cjs && node tests/minecraft-workbench.cjs",
+    "test:submission": "node tests/submission-scope.mjs",
     "test:contribution": "node tests/contribution.cjs",
     "test:community": "node tests/community.cjs"
   },

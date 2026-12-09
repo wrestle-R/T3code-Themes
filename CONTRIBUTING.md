@@ -1,6 +1,6 @@
 # Contributing a theme
 
-Sign in with GitHub and paste or drop your T3 Code theme JSON into the [submission form](https://t3code-themes.vercel.app/submit). The form validates the theme and adds the metadata below. Authorize public repository access when prompted so the gallery can open the pull request from your GitHub account. To submit manually, fork the repository and open a pull request that adds one file at `next/community/<slug>.json`.
+Sign in with GitHub and paste or drop your T3 Code theme JSON into the [submission form](https://t3code-themes.vercel.app/submit). The form validates the theme and adds the metadata below. Authorize public repository access when prompted so the gallery can open the pull request from your GitHub account. To submit manually, fork the repository and open a pull request that adds or updates one file at `next/community/<slug>.json`. You may also add or update its matching gallery screenshot at `next/public/previews/<slug>.webp`, under 500 KB. Keep app code changes in a separate maintainer PR.
 
 I started this gallery because I wanted something a bit more animated in T3 Code. I’d love to see themes with some motion, even if it’s just a small detail. Plain color-only themes are discouraged. If your theme has animated characters, I’d prefer a different character, look, or movement for each agent so I can tell them apart at a glance. Koi Pond, for example, gives Claude, OpenAI, Gemini, and OpenCode their own fish.
 
@@ -41,7 +41,7 @@ From `next/`, run `npm ci`, `npx playwright install chromium`, and `npm run buil
 - For a submission, run `CONTRIBUTION_SLUG=plum-workspace npm run test:contribution`. It checks the public gallery and studio downloads in Chromium.
 - For app changes, run `npm run test:community`, `npm run test:browser`, and `npm run test:minecraft`.
 - For the local community test, set `NEXTAUTH_URL=http://localhost:3000` and set `NEXTAUTH_SECRET`, `GITHUB_CLIENT_ID`, and `GITHUB_CLIENT_SECRET` to test-only values. Use the same environment for the server and the test runner. The test intercepts the GitHub redirect and uses a signed test session.
-- Submission PRs use the **Theme submission** GitHub Actions job. It checks one added JSON package and runs the production download test with the base branch’s app. Other maintainer branches run **App and theme behavior**.
+- Submission PRs use the **Theme submission** GitHub Actions job. It checks one added or updated JSON package and an optional matching WebP preview and runs the production download test with the base branch’s app. Other maintainer branches run **App and theme behavior**.
 
 ## Deployment
 

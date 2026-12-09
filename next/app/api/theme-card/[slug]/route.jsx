@@ -27,7 +27,7 @@ export async function GET(request, { params }) {
         </div>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
           <div style={{ color: ink, fontSize: 96, fontWeight: 700, letterSpacing: -3 }}>{entry.name}</div>
-          <div style={{ color: ink, opacity: 0.6, fontSize: 30 }}>by {entry.author}</div>
+          <div style={{ color: ink, opacity: 0.6, fontSize: 30 }}>{'by ' + entry.author}</div>
         </div>
       </div>
     ),
