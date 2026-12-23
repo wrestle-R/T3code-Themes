@@ -13,6 +13,7 @@ import { SmoothScroll } from './components/smooth-scroll';
 import { githubSignInAvailable } from './lib/github-auth';
 import { cn, container } from './lib/cn';
 import './globals.css';
+import './model-picker.css';
 
 const geist = Geist({ subsets: ['latin'], variable: '--font-geist', display: 'swap' });
 
@@ -48,7 +49,8 @@ function Wordmark() {
 }
 
 export default async function RootLayout({ children }) {
-  const previewCss = await readFile(join(process.cwd(), 'app', 'preview-frame.css'), 'utf8');
+  const previewCss = (await Promise.all(['preview-frame.css', 'model-picker.css'].map(file =>
+    readFile(join(process.cwd(), 'app', file), 'utf8')))).join('\n');
   return (
     <html lang="en" suppressHydrationWarning className={cn(geist.variable, departure.variable)}>
       <head>

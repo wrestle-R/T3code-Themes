@@ -1,0 +1,52 @@
+.studio-model-trigger {
+  display: flex; align-items: center; gap: 8px; width: 100%; min-width: 0; height: 38px; padding: 0 10px;
+  font-size: 13px; color: var(--ink); background: var(--surface-2); border: 1px solid var(--line); border-radius: 8px;
+}
+.studio-model-trigger:hover, .studio-model-trigger[aria-expanded=true] { border-color: var(--line-strong); }
+.studio-model-trigger [data-chat-provider-model-picker-label] { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.studio-model-trigger .preview-model-chevron { margin-left: auto; flex: none; }
+.t3-model-panel {
+  --edge: var(--border, var(--line-strong));
+  --quiet: var(--muted-foreground, var(--muted));
+  --hover: color-mix(in srgb, currentColor 7%, transparent);
+  position: fixed; z-index: 200; display: grid; grid-template-columns: 44px minmax(0,1fr) 146px;
+  grid-template-rows: minmax(0,1fr); width: min(518px, 100vw - 16px); overflow: hidden;
+  font: 14px/1.4 -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+  color: var(--foreground, var(--ink)); background: var(--popover, var(--surface-2));
+  border: 1px solid var(--edge); border-radius: 14px; box-shadow: 0 12px 36px #0003, 0 2px 6px #0001;
+}
+.t3-model-panel button {
+  display: flex; align-items: center; gap: 8px; padding: 0 8px; height: 33px; width: 100%;
+  border-radius: 6px; background: transparent; cursor: pointer; font-weight: 400;
+}
+.t3-model-panel button:hover, .t3-model-panel button[aria-pressed=true] { background: var(--hover); }
+.t3-model-panel button:focus-visible, .t3-model-panel button[data-highlighted] {
+  outline: 1px solid color-mix(in srgb, currentColor 42%, transparent); outline-offset: -1px;
+}
+.model-rail { padding: 6px 5px; border-right: 1px solid var(--edge); }
+.model-rail button { justify-content: center; margin-bottom: 3px; }
+.model-rail svg { width: 18px; height: 18px; }
+.model-results { display: grid; grid-template-rows: 42px minmax(0,1fr); padding: 0 10px; min-width: 0; }
+.model-search, .model-effort > span {
+  display: flex; align-items: center; height: 42px; gap: 6px; color: var(--quiet); border-bottom: 1px solid var(--edge);
+}
+.model-search input {
+  color: var(--foreground, var(--ink)); font: inherit; flex: 1; min-width: 0; padding: 0; outline: none; border: none; background: transparent;
+}
+.model-search input::placeholder { color: var(--quiet); }
+.model-list { overflow: auto; overscroll-behavior: contain; padding: 9px 0; scrollbar-width: thin; scroll-padding: 9px; }
+.model-list p { color: var(--quiet); padding: 10px; }
+.model-list button span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.model-list svg { flex: none; }
+.model-list kbd { margin-left: auto; padding: 1px 4px; color: var(--quiet); border-radius: 4px; background: var(--hover); font: inherit; font-size: 12px; }
+.model-effort { padding: 0 10px; border-left: 1px solid var(--edge); }
+.model-effort > span { margin-bottom: 9px; }
+.model-effort button { justify-content: space-between; }
+@media (max-width: 530px) {
+  .t3-model-panel { grid-template-columns: 42px minmax(0,1fr); grid-template-rows: minmax(0,1fr) 45px; }
+  .model-rail { grid-row: 1 / 3; }
+  .model-rail button { margin-bottom: 0; }
+  .model-effort { display: flex; align-items: center; gap: 4px; padding: 0 5px; border: none; border-top: 1px solid var(--edge); font-size: 12px; }
+  .model-effort > span, .model-list kbd { display: none; }
+  .model-effort button { justify-content: center; gap: 3px; padding: 0 4px; }
+}

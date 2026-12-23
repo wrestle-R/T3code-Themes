@@ -7,7 +7,8 @@ import { MenuPath } from './menu-path';
 import { Icon } from './glyph';
 import { useEffect, useId, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
-import { minecraftModelOptions, minecraftMobs, modelOptions, pondProviders, themes } from '../themes';
+import { minecraftMobs, pondProviders, themes } from '../themes';
+import { ModelPicker } from './model-picker';
 import { GlideSelect } from './glide-select';
 import { ThemePreview, useTheme } from './theme-preview';
 import { DownloadAction, RangeField, SwitchField } from './ui';
@@ -230,7 +231,7 @@ function ProviderDot({ provider }) {
   return <span className={'provider-dot size-2 shrink-0 rounded-full ' + (providerColors[provider] || 'bg-accent')} data-provider={provider} aria-hidden="true" />;
 }
 
-function SubagentTest({ agentLimit, parent, setParent, agents, running, spawn, finish, disabled }) {
+function SubagentTest({ reasoning, setReasoning, agentLimit, parent, setParent, agents, running, spawn, finish, disabled }) {
   return (
     <section className="school-controls" aria-labelledby="school-title">
       <header className="flex items-center justify-between gap-2">
@@ -239,8 +240,7 @@ function SubagentTest({ agentLimit, parent, setParent, agents, running, spawn, f
       </header>
       <fieldset className="m-0 mt-4 grid min-w-0 gap-4 border-0 p-0" disabled={disabled}>
         <div className="grid gap-1.5 text-xs font-medium text-muted"><span aria-hidden="true">Main thread model</span>
-          <GlideSelect label="Main thread model" value={parent} onChange={setParent} triggerClassName="w-full" className="w-full"
-            options={modelOptions.map(group => ({ ...group, options: group.options.map(option => ({ ...option, icon: <ProviderDot provider={group.group} /> })) }))} />
+          <ModelPicker value={parent} onChange={setParent} reasoning={reasoning} onReasoningChange={setReasoning} />
         </div>
         <div className="grid gap-1.5" role="group" aria-labelledby="add-agent-label">
           <span id="add-agent-label" className="text-xs font-medium text-muted">Add a subagent</span>
@@ -320,7 +320,8 @@ export function ThemeStudio({ slug, theme = themes[slug], initialConfig }) {
   const [parent, setParent] = useState(defaultParent);
   const [agents, setAgents] = useState([]);
   const [activity, setActivity] = useState('Idle');
-  const [reasoning, setReasoning] = useState('Low');
+  const defaultReasoning = isMinecraft ? 'Low' : 'High';
+  const [reasoning, setReasoning] = useState(defaultReasoning);
   const running = agents.filter(agent => agent.running).length;
   const motionChanged = Object.entries(values).some(([key, value]) => theme.defaults[key] !== value);
   const configured = config && applyPalette(motionChanged ? configureTheme(config, values, slug, motionLabel) : config, palette);
@@ -341,7 +342,7 @@ export function ThemeStudio({ slug, theme = themes[slug], initialConfig }) {
   const showBackgrounds = hasBackgrounds && (!search || ['background', 'light base', 'dark base'].some(label => label.includes(search)));
   const invalid = Object.values(drafts).some(draft => draft != null && !/^#?[\da-f]{6}$/i.test(draft));
   const canReset = Object.keys(palette.dark).length || Object.keys(palette.light).length || invalid || values.still || agents.length > 0 || parent !== defaultParent
-    || activity !== 'Idle' || reasoning !== 'Low'
+    || activity !== 'Idle' || reasoning !== defaultReasoning
     || Object.entries(theme.defaults).some(([name, value]) => values[name] !== value);
 
   // Full preview fills the screen: the stage covers the window and, where the
@@ -440,7 +441,7 @@ export function ThemeStudio({ slug, theme = themes[slug], initialConfig }) {
     setParent(defaultParent);
     setAgents([]);
     setActivity('Idle');
-    setReasoning('Low');
+    setReasoning(defaultReasoning);
     setPalette({ light: {}, dark: {} });
     setColorSearch('');
     setAppearance(theme.appearance || 'dark');
@@ -517,9 +518,9 @@ export function ThemeStudio({ slug, theme = themes[slug], initialConfig }) {
               : 'rounded-2xl border-line-strong shadow-[0_24px_60px_-30px_#000] min-[900px]:flex min-[900px]:min-h-0 min-[900px]:flex-col max-[899px]:sticky max-[899px]:top-[var(--header-h)] max-[899px]:z-[4]')}
           aria-label={theme.name + ' preview'}>
           <ThemePreview slug={slug} theme={theme} config={configured} error={error} appearance={appearance} onAppearanceChange={setAppearance} studio
-            parent={parent} onParentChange={setParent} modelChoices={isMinecraft ? minecraftModelOptions : modelOptions}
+            parent={parent} onParentChange={setParent} onReasoningChange={setReasoning}
             immersive={immersive} onExitImmersive={exitImmersive} agents={agents} activity={activity} mob={values.mob}
-            reasoning={isMinecraft ? reasoning : undefined}
+            reasoning={reasoning}
             onMobChange={isMinecraft ? mob => updateValue('mob', mob) : undefined} />
         </section>
 
@@ -568,7 +569,7 @@ export function ThemeStudio({ slug, theme = themes[slug], initialConfig }) {
                   {hasEffects && <div className="motion-fields grid gap-5" id="theme-effects" hidden={activePanel !== 'effects'}>
                     {isMinecraft && <div>
                       <div className={effectSelect}><span aria-hidden="true">Main thread model</span>
-                        <GlideSelect label="Main thread model" value={parent} onChange={setParent} options={minecraftModelOptions} className="w-full" triggerClassName="w-full" />
+                        <ModelPicker value={parent} onChange={setParent} reasoning={reasoning} onReasoningChange={setReasoning} />
                       </div>
                       <div className={effectSelect}><span aria-hidden="true">Reasoning level</span>
                         <GlideSelect label="Reasoning level" value={reasoning} onChange={setReasoning} className="w-full" triggerClassName="w-full"
@@ -615,7 +616,7 @@ export function ThemeStudio({ slug, theme = themes[slug], initialConfig }) {
               </form>
             )}
             {hasAgents && <div id="theme-agents" hidden={activePanel !== 'agents'}>
-              <SubagentTest agentLimit={agentLimit} parent={parent} setParent={setParent} agents={agents} running={running} spawn={spawn} finish={finish} disabled={!configured} />
+              <SubagentTest reasoning={reasoning} setReasoning={setReasoning} agentLimit={agentLimit} parent={parent} setParent={setParent} agents={agents} running={running} spawn={spawn} finish={finish} disabled={!configured} />
             </div>}
           </div>
         </aside>

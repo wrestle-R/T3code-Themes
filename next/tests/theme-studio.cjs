@@ -506,9 +506,9 @@ async function testMinecraft(browser) {
     ]) {
       await choose(page, 'Reasoning level', level);
       for (const [modelName, sprite] of [
-        ['Claude|Haiku 4.5', '--mc-claude-fast'],
-        ['Claude|Sonnet 4.6', '--mc-claude'],
-        ['OpenAI|6.2 Sol Medium', '--mc-claude-heavy'],
+        ['Claude|Claude Haiku 5.5', '--mc-claude-fast'],
+        ['Claude|Claude Sonnet 5.6', '--mc-claude'],
+        ['OpenAI|GPT-6.2 Sol', '--mc-claude-heavy'],
       ]) {
         await gear(modelName, sprite);
         const visual = await look();
@@ -521,8 +521,9 @@ async function testMinecraft(browser) {
   }
   assert.deepEqual(await exportedTheme(page), savedMob);
   await buddy.selectOption('auto');
-  await gear('Gemini|Flash', '--mc-gemini-fast');
-  await gear('Gemini', '--mc-gemini-heavy');
+  await gear('OpenCode|DeepSeek V4.1 Flash', '--mc-opencode-fast');
+  await gear('Gemini', '--mc-gemini');
+  await gear('Claude', '--mc-claude-heavy');
   await buddy.selectOption('claude');
   for (const [state, badge] of [['Approval', '!'], ['Error', '\u00d7'], ['Background', 'z']]) {
     await choose(page, 'Preview activity', state);
@@ -700,7 +701,7 @@ async function testNightfall(browser) {
     const picker = frame.locator('[data-chat-provider-model-picker-label]');
     await picker.waitFor();
     // The Minecraft studio also shows its reasoning control's level in the picker.
-    assert.equal(await picker.textContent(), name === 'Koi pond' ? 'Opus 5.5 High' : name === 'Minecraft' ? '6.1 Sol, Low' : '6.1 Sol High');
+    assert.equal(await picker.textContent(), name === 'Koi pond' ? 'Claude Opus 5.6, High' : name === 'Minecraft' ? 'GPT-6.3 Astra, Low' : 'GPT-6.3 Astra, High');
     if (name === 'Koi pond') assert.equal((await readPond(frame))[0].track, 't3-koi-claude');
     await defaultsPage.goto(site);
   }

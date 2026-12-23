@@ -2,7 +2,7 @@
 const config = {
   agentRules: false,
   poweredByHeader: false,
-  outputFileTracingIncludes: { '/*': ['./app/preview-frame.css', './community/**/*', './public/downloads/*.json', './public/previews/*'] },
+  outputFileTracingIncludes: { '/*': ['./app/preview-frame.css', './app/model-picker.css', './community/**/*', './public/downloads/*.json', './public/previews/*'] },
   devIndicators: false,
   async headers() {
     return [{

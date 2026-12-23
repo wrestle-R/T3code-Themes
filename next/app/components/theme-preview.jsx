@@ -1,13 +1,14 @@
 'use client';
 
-import { StudioPond } from './studio-pond';
 import { useContext, useEffect, useRef, useState } from 'react';
-import { ArrowUp, Check, ChevronDown, ChevronRight, FilePen, FileText, FolderGit2, GitBranch, Minimize2, PanelLeft, Paperclip, Search, Square, SquarePen, Terminal } from 'lucide-react';
-import { AnimatePresence, motion } from 'motion/react';
+import { ArrowUp, ChevronRight, FilePen, FileText, FolderGit2, GitBranch, Minimize2, PanelLeft, Paperclip, Search, Square, SquarePen, Terminal } from 'lucide-react';
+import { ProviderMark } from './provider-mark';
+import { ModelPicker } from './model-picker';
+import { StudioPond } from './studio-pond';
 import { createPortal } from 'react-dom';
 import { previewColors } from '../lib/preview-colors';
 import { themeCssVariables } from '../lib/t3-palette.mjs';
-import { minecraftMobs, modelOptions, models, themes } from '../themes';
+import { minecraftMobs, themes } from '../themes';
 import { GlideSelect } from './glide-select';
 import { previewThreads } from './preview-threads';
 import { AppearanceControl } from './ui';
@@ -44,21 +45,6 @@ export function useTheme(source, initialConfig) {
   }, [source, initialConfig]);
 
   return result;
-}
-
-// Provider marks as T3 Code renders them: Claude and Gemini by brand color, OpenCode by its logo.
-function ProviderMark({ provider }) {
-  if (provider === 'OpenCode') {
-    return <svg viewBox="0 0 32 40" width="12" height="15" aria-hidden="true" data-provider-kind="opencode"><path fill="currentColor" d="M24 8H8V32H24V8ZM32 40H0V0H32V40Z" /></svg>;
-  }
-  if (provider === 'OpenAI') {
-    return <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" data-provider-kind="openai"><path fill="currentColor" d="M12 3.2a4.6 4.6 0 0 1 4.3 3 4.6 4.6 0 0 1 3.6 6.4 4.6 4.6 0 0 1-3.8 6.9 4.6 4.6 0 0 1-8.2.3 4.6 4.6 0 0 1-3.7-6.6A4.6 4.6 0 0 1 8 6.1a4.6 4.6 0 0 1 4-2.9Zm0 4.1-3.6 2.1v4.2l3.6 2.1 3.6-2.1V9.4Z" /></svg>;
-  }
-  return <span className={icons[provider]} data-provider-kind={provider.toLowerCase()} aria-hidden="true">
-    <svg viewBox="0 0 24 24" width="14" height="14">{provider === 'Gemini'
-      ? <path fill="currentColor" d="M12 2c.6 5.4 4.6 9.4 10 10-5.4.6-9.4 4.6-10 10-.6-5.4-4.6-9.4-10-10 5.4-.6 9.4-4.6 10-10Z" />
-      : <path d="M12 3v18M3 12h18M5.6 5.6l12.8 12.8M18.4 5.6 5.6 18.4" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" />}</svg>
-  </span>;
 }
 
 function School({ agents }) {
@@ -144,69 +130,10 @@ function Turns({ thread }) {
   });
 }
 
-// The composer's model picker. It opens a menu above the composer, like T3 Code's.
-function ModelPicker({ parent, label, options, onChange }) {
-  const [open, setOpen] = useState(false);
-  const [hovered, setHovered] = useState(null);
-  const box = useRef(null);
-  const [provider, defaultModel = models[parent.split('|')[0]]] = parent.split('|');
-  const model = label || defaultModel;
-
-  useEffect(() => {
-    if (!open) return;
-    const doc = box.current?.ownerDocument;
-    const close = event => { if (!box.current?.contains(event.target)) setOpen(false); };
-    const escape = event => { if (event.key === 'Escape') setOpen(false); };
-    doc?.addEventListener('pointerdown', close);
-    doc?.addEventListener('keydown', escape);
-    return () => { doc?.removeEventListener('pointerdown', close); doc?.removeEventListener('keydown', escape); };
-  }, [open]);
-
-  return (
-    <span className="preview-model" ref={box}>
-      <button type="button" className="composer-picker" data-chat-provider-model-picker="true" aria-label={`${provider} ${model}`} aria-haspopup="menu" aria-expanded={open}
-        disabled={!onChange} onClick={() => setOpen(value => !value)}>
-        <span data-chat-provider-model-picker-icon="" aria-hidden="true"><ProviderMark provider={provider} /></span>
-        <span data-chat-provider-model-picker-label="true">{model}</span>
-        {onChange && <ChevronDown size={13} aria-hidden="true" className="preview-model-chevron" />}
-      </button>
-      <AnimatePresence>
-        {open && (
-          <motion.div role="menu" aria-label="Model" className="preview-model-menu" onPointerLeave={() => setHovered(null)}
-            initial={{ opacity: 0, y: 6, scale: 0.97 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 6, scale: 0.97, transition: { duration: 0.12 } }}
-            transition={{ type: 'spring', stiffness: 520, damping: 38, mass: 0.6 }}>
-            {options.map(group => (
-              <div key={group.group} role="group" aria-label={group.group}>
-                <p className="preview-model-group">{group.group}</p>
-                {group.options.map(option => {
-                  const [optionProvider] = option.value.split('|');
-                  const active = option.value === parent;
-                  return (
-                    <button key={option.value} type="button" role="menuitemradio" aria-checked={active} className="preview-model-item"
-                      onPointerEnter={() => setHovered(option.value)} onFocus={() => setHovered(option.value)}
-                      onClick={() => { setOpen(false); onChange(option.value); }}>
-                      {(hovered ?? parent) === option.value && <motion.span layoutId="preview-model-pill" className="preview-model-pill" transition={{ type: 'spring', stiffness: 360, damping: 32, mass: 0.6 }} />}
-                      <span className="preview-model-icon"><ProviderMark provider={optionProvider} /></span>
-                      <span className="preview-model-label">{option.label}</span>
-                      {active && <Check size={13} aria-hidden="true" />}
-                    </button>
-                  );
-                })}
-              </div>
-            ))}
-          </motion.div>
-        )}
-      </AnimatePresence>
-    </span>
-  );
-}
-
-function PreviewConversation({ slug, parent, onParentChange, modelChoices, agents, thread, onThread, sidebarOpen, onSidebar, activity, reasoning, mob, onMobChange, studio }) {
+function PreviewConversation({ slug, parent, onParentChange, onReasoningChange, agents, thread, onThread, sidebarOpen, onSidebar, activity, reasoning, mob, onMobChange, studio }) {
   const isMinecraft = slug === 'minecraft';
   const conversation = thread !== 'new';
   const current = previewThreads.find(item => item.id === thread);
-  const [provider, model = models[provider]] = parent.split('|');
-  const pickerLabel = reasoning ? `${model.replace(/ (?:low|medium|high|max)$/i, '')}, ${reasoning}` : model;
   const working = activity === 'Coding' || activity === 'Reasoning';
   const status = { Idle: 'Settled', Coding: 'Working 37s', Reasoning: 'Thinking', Approval: 'Needs approval', Error: 'Tool failed', Background: 'Other thread working' };
   const title = current ? current.title : 'New thread';
@@ -246,7 +173,7 @@ function PreviewConversation({ slug, parent, onParentChange, modelChoices, agent
                               <option value="auto">Match model</option>
                               {Object.entries(minecraftMobs).map(([id, name]) => <option key={id} value={id}>{name}</option>)}
                             </select>}
-                            <ModelPicker parent={parent} label={pickerLabel} options={modelChoices} onChange={onParentChange} />
+                            <ModelPicker composer value={parent} onChange={onParentChange} reasoning={reasoning} onReasoningChange={onReasoningChange} />
                           </div>
                           <span className="submit" aria-hidden="true">
                             {isMinecraft && working ? <Square size={10} fill="currentColor" /> : <ArrowUp size={14} strokeWidth={1.8} />}
@@ -336,7 +263,7 @@ function PreviewConversation({ slug, parent, onParentChange, modelChoices, agent
 
 const sceneOptions = [{ value: 'new', label: 'New thread' }, ...previewThreads.map(thread => ({ value: thread.id, label: thread.title }))];
 
-export function ThemePreview({ slug, theme = themes[slug], config, error, appearance, onAppearanceChange, studio = false, parent = 'OpenAI', onParentChange, modelChoices = modelOptions,
+export function ThemePreview({ slug, theme = themes[slug], config, error, appearance, onAppearanceChange, studio = false, parent = 'OpenAI', onParentChange, onReasoningChange,
   agents = emptyAgents, activity = 'Idle', reasoning, mob, onMobChange, immersive = false, onExitImmersive }) {
   const previewCss = useContext(PreviewStyles);
   const [frame, setFrame] = useState(null);
@@ -446,7 +373,7 @@ export function ThemePreview({ slug, theme = themes[slug], config, error, appear
         </>,
         frame.head,
       )}
-      {ready && createPortal(<PreviewConversation slug={slug} parent={parent} onParentChange={onParentChange} modelChoices={modelChoices} agents={agents}
+      {ready && createPortal(<PreviewConversation slug={slug} parent={parent} onParentChange={onParentChange} onReasoningChange={onReasoningChange} agents={agents}
         thread={thread} onThread={setThread} sidebarOpen={sidebarOpen} onSidebar={setSidebarOpen}
         activity={activity} reasoning={reasoning} mob={mob} onMobChange={onMobChange} studio={studio} />, frame.body)}
     </div>
