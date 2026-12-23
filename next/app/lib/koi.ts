@@ -303,6 +303,8 @@ export function startPond(canvas: HTMLCanvasElement, area: HTMLElement, brush: B
       h = area.clientHeight;
     if (!w || !h) return;
     const ratio = Math.min(1.5, view.devicePixelRatio);
+    canvas.style.width = w + "px";
+    canvas.style.height = h + "px";
     canvas.width = Math.round(w * ratio);
     canvas.height = Math.round(h * ratio);
     brush.setTransform(ratio, 0, 0, ratio, 0, 0);
@@ -371,7 +373,7 @@ export function startPond(canvas: HTMLCanvasElement, area: HTMLElement, brush: B
       )
     )
       return;
-    const rect = canvas.getBoundingClientRect();
+    const rect = area.getBoundingClientRect();
     const x = e.clientX - rect.left,
       y = e.clientY - rect.top;
     if (pressed) food = { x, y, age: 0 };

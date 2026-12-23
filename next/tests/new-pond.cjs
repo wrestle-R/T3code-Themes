@@ -10,14 +10,15 @@ async function testPond(engine) {
     page.on('pageerror', error => errors.push(error.message));
     await page.goto(site + '/new-koi-pond', { waitUntil: 'domcontentloaded' });
     const frame = page.frameLocator('.studio-viewport iframe');
-    const canvas = frame.locator('canvas[data-pond-live]');
+    const canvas = page.locator('canvas[data-pond-live]');
     await canvas.waitFor({ timeout: 7000 });
     const water = frame.locator('.demo');
     const surface = await water.evaluate(el => {
       const style = getComputedStyle(el);
       return [style.backgroundColor, style.backgroundSize, getComputedStyle(el, '::before').content];
     });
-    assert.deepEqual(surface, ['rgb(16, 16, 16)', '24px 24px', 'none']);
+    assert.equal(await canvas.evaluate(el => getComputedStyle(el).backgroundColor), 'rgb(16, 16, 16)');
+    assert.deepEqual(surface, ['rgba(0, 0, 0, 0)', '24px 24px', 'none']);
     // Sample the rendered water, including the gold crumbs. No simulation hooks.
     const pixels = async () => canvas.evaluate(el => {
       const { data } = el.getContext('2d').getImageData(0, 0, el.width, el.height);
@@ -40,6 +41,20 @@ async function testPond(engine) {
       assert.fail('Unexpected pond pixels ' + JSON.stringify(sample));
     }
     const start = await until(p => p.body > 300);
+    // A sandboxed frame can hide a correctly painted canvas. Check the
+    // composited screenshot too, away from the heading and composer.
+    const screenshot = await water.screenshot();
+    const visible = await page.evaluate(async src => {
+      const bitmap = await createImageBitmap(await (await fetch(src)).blob());
+      const sample = document.createElement('canvas');
+      sample.width = Math.round(bitmap.width * .24);
+      sample.height = Math.round(bitmap.height * .37);
+      const ctx = sample.getContext('2d');
+      ctx.drawImage(bitmap, 0, 0);
+      const pixels = ctx.getImageData(0, 0, sample.width, sample.height).data;
+      return pixels.filter((v, i) => i % 4 === 0 && v > 100).length;
+    }, 'data:image/png;base64,' + screenshot.toString('base64'));
+    assert.ok(visible > 100, 'the koi must be visible through the preview frame');
     const target = { x: Math.round(start.x + 95), y: Math.round(start.y - 38) };
     await water.tap({ position: target });
     await until(p => p.gold > 8, 1000);

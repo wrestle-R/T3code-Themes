@@ -286,4 +286,12 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 /* Reserve room above the composer for the buddy and its enchantment. */
 [data-preview-scene="minecraft"] .messages-timeline-scroll { padding-bottom: 280px; }
 
-.studio-pond { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+/* Keep Moonlit Koi's grid over the live water. Use the embedded CSS fish
+   whenever the canvas is unavailable. */
+:root[data-live-pond] body, :root[data-live-pond] .preview-workspace,
+:root[data-live-pond][data-theme-id] .demo[data-workspace-area] { background-color: transparent !important; }
+:root[data-live-pond] .demo::before, :root[data-live-pond] .demo::after,
+:root[data-live-pond] .chat-canvas::before, :root[data-live-pond] .chat-canvas::after {
+  content: none !important;
+  animation: none !important;
+}

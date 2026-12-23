@@ -142,7 +142,6 @@ function PreviewConversation({ slug, parent, onParentChange, onReasoningChange, 
   const canvas = (
     <div data-chat-canvas="" data-chat-workspace-drop-target="true" className="preview-canvas" data-mc-activity={isMinecraft ? activity : undefined}>
       <div className="demo" data-workspace-area="conversation" role="region" aria-label="Conversation">
-        {slug === 'new-koi-pond' && <StudioPond parent={parent} agents={agents} />}
         <div className="chat-canvas" data-assistant-citation-viewport="true">
           {showTimeline && <div className="messages-timeline-scroll preview-messages" aria-label={conversation ? title : 'Subagents'} tabIndex={0}>
             <div className="messages-timeline-row-frame">
@@ -345,6 +344,8 @@ export function ThemePreview({ slug, theme = themes[slug], config, error, appear
       </div>
       <div className={studio ? 'preview-viewport studio-viewport relative h-[var(--preview-height)] w-full flex-none overflow-hidden bg-[#101010] min-[900px]:h-auto min-[900px]:min-h-0 min-[900px]:flex-1' : 'preview-viewport relative aspect-[1.6] min-h-44 w-full flex-none overflow-hidden bg-[#101010]'}
         ref={viewport}>
+        {ready && slug === 'new-koi-pond' && <StudioPond frame={frame} parent={parent} agents={agents}
+          appearance={appearance} background={previewColors(config, appearance).canvas} />}
         <iframe
           title={`Live ${theme.name} preview`}
           sandbox="allow-same-origin"
@@ -352,7 +353,7 @@ export function ThemePreview({ slug, theme = themes[slug], config, error, appear
           srcDoc={frameSource}
           ref={iframe}
           onLoad={attachLoadedFrame}
-          className="block size-full origin-top-left border-0"
+          className="relative block size-full origin-top-left border-0"
           style={studio ? undefined : { width: 100 / scale + '%', height: 100 / scale + '%', transform: `scale(${scale})` }}
         />
         {!ready && (

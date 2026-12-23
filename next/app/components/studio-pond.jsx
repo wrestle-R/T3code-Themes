@@ -1,33 +1,38 @@
-import { useEffect, useRef } from 'react';
+import { useLayoutEffect, useRef } from 'react';
 import { startPond } from '../lib/koi';
 
-export function StudioPond({ parent, agents }) {
+// Script-disabled frames display canvas fallback content. Put the drawing
+// surface behind the frame so the chat, selection and controls stay above it.
+export function StudioPond({ frame, parent, agents, appearance, background }) {
   const canvas = useRef(null);
   const pond = useRef(null);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const el = canvas.current;
     const brush = el.getContext('2d');
-    if (!brush) return; // Leave the theme's CSS fish in place.
-    const engine = startPond(el, el.parentElement, brush);
+    const water = frame.querySelector('.demo');
+    if (!brush || !water) return;
+    const engine = startPond(el, water, brush);
     pond.current = engine;
-    el.dataset.pondLive = '';
-    const observer = new MutationObserver(engine.restart);
-    observer.observe(el.ownerDocument.documentElement, { attributes: true, attributeFilter: ['class'] });
+    frame.documentElement.dataset.livePond = '';
     return () => {
-      observer.disconnect();
       engine.stop();
       pond.current = null;
-      delete el.dataset.pondLive;
+      delete frame.documentElement.dataset.livePond;
     };
-  }, []);
+  }, [frame]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const [provider, model] = parent.split('|');
     pond.current?.update(provider, model, agents.map(agent => ({
       id: String(agent.id), provider: agent.provider, active: agent.running,
     })));
-  }, [parent, agents]);
+  }, [parent, agents, frame]);
 
-  return <canvas ref={canvas} className="studio-pond" aria-hidden="true" />;
+  useLayoutEffect(() => {
+    pond.current?.restart();
+  }, [appearance]);
+
+  return <canvas ref={canvas} data-pond-live="" aria-hidden="true"
+    className="pointer-events-none absolute bottom-0 right-0" style={{ backgroundColor: background }} />;
 }
