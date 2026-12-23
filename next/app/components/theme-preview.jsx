@@ -396,7 +396,7 @@ export function ThemePreview({ slug, theme = themes[slug], config, error, appear
           ref={iframe}
           onLoad={attachLoadedFrame}
           className="relative block size-full origin-top-left border-0"
-          style={studio ? undefined : { width: 100 / scale + '%', height: 100 / scale + '%', transform: `scale(${scale})` }}
+          style={studio ? { colorScheme: appearance } : { colorScheme: appearance, width: 100 / scale + '%', height: 100 / scale + '%', transform: `scale(${scale})` }}
         />
         {!ready && (
           <p className="preview-status absolute inset-0 grid place-items-center bg-surface-2 p-6 text-center text-sm text-muted" role="status">

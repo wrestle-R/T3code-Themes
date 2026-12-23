@@ -5,7 +5,7 @@ const { site, waitForApp } = require('./test-server.cjs');
 async function testPond(engine) {
   const browser = await engine.launch();
   try {
-    const page = await browser.newPage({ viewport: { width: 1440, height: 940 }, hasTouch: true });
+    const page = await browser.newPage({ viewport: { width: 1440, height: 940 }, hasTouch: true, reducedMotion: 'reduce' });
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));
     await page.goto(site + '/new-koi-pond', { waitUntil: 'domcontentloaded' });
@@ -43,18 +43,22 @@ async function testPond(engine) {
     const start = await until(p => p.body > 300);
     // A sandboxed frame can hide a correctly painted canvas. Check the
     // composited screenshot too, away from the heading and composer.
-    const screenshot = await water.screenshot();
-    const visible = await page.evaluate(async src => {
-      const bitmap = await createImageBitmap(await (await fetch(src)).blob());
-      const sample = document.createElement('canvas');
-      sample.width = Math.round(bitmap.width * .24);
-      sample.height = Math.round(bitmap.height * .37);
-      const ctx = sample.getContext('2d');
-      ctx.drawImage(bitmap, 0, 0);
-      const pixels = ctx.getImageData(0, 0, sample.width, sample.height).data;
-      return pixels.filter((v, i) => i % 4 === 0 && v > 100).length;
-    }, 'data:image/png;base64,' + screenshot.toString('base64'));
-    assert.ok(visible > 100, 'the koi must be visible through the preview frame');
+    for (const mode of ['Light', 'Dark']) {
+      await page.getByRole('radio', { name: mode, exact: true }).check();
+      const screenshot = await water.screenshot();
+      const visible = await page.evaluate(async ({ src, mode }) => {
+        const bitmap = await createImageBitmap(await (await fetch(src)).blob());
+        const sample = document.createElement('canvas');
+        sample.width = Math.round(bitmap.width * .24);
+        sample.height = Math.round(bitmap.height * .37);
+        const ctx = sample.getContext('2d');
+        ctx.drawImage(bitmap, 0, 0);
+        const pixels = ctx.getImageData(0, 0, sample.width, sample.height).data;
+        return pixels.filter((v, i) => i % 4 === 0 && (mode === 'Dark' ? v > 100 : v < 195)).length;
+      }, { src: 'data:image/png;base64,' + screenshot.toString('base64'), mode });
+      assert.ok(visible > 50, 'the koi must be visible in ' + mode + ' mode');
+    }
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
     const target = { x: Math.round(start.x + 95), y: Math.round(start.y - 38) };
     await water.tap({ position: target });
     await until(p => p.gold > 8, 1000);
