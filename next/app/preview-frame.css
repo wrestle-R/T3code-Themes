@@ -216,7 +216,25 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
   border-color: color-mix(in srgb, var(--input) 30%, var(--background));
   box-shadow: inset 0 1px 0 rgb(255 255 255 / 3%);
 }
-.composer-body { padding: 14px 16px 8px; min-height: 52px; font-size: 14px; color: var(--placeholder, var(--muted-foreground)); }
+textarea.composer-body {
+  display: block; resize: none; width: 100%; min-height: 52px; max-height: min(132px, 24vh);
+  field-sizing: content; padding: 14px 16px 8px; background: transparent;
+  border: 0; outline: none; color: var(--foreground); caret-color: currentColor; font: inherit;
+}
+.composer-body::placeholder { color: var(--placeholder, var(--muted-foreground)); opacity: 1; }
+.studio-chat { overflow-wrap: anywhere; }
+.studio-chat .preview-assistant-row p { text-wrap: pretty; }
+.studio-chat .user-message-markdown p { white-space: pre-wrap; }
+.submit:enabled { cursor: pointer; }
+.submit:enabled:hover { filter: brightness(1.12); }
+.submit:enabled:active { transform: scale(.94); }
+[data-preview-conversation]:has(.studio-chat:not(:empty)) .messages-timeline-scroll {
+  padding-bottom: calc(110px + min(132px, 24vh));
+}
+@media (max-height: 480px) {
+  [data-preview-conversation]:has(.studio-chat:not(:empty)) .messages-timeline-scroll { padding-bottom: 116px; }
+  .studio-chat .preview-assistant-row, .studio-chat .preview-user-row { padding-bottom: 6px; }
+}
 .composer-tools { display: flex; align-items: center; gap: 8px; padding: 0 8px 8px; }
 .composer-attach { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 8px; color: var(--muted-foreground); }
 .composer-actions { display: flex; flex: 1; align-items: center; justify-content: flex-end; gap: 8px; min-width: 0; }
@@ -258,7 +276,7 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
   .preview-topline { padding: 0 20px; }
   .messages-timeline-scroll, .chat-composer-lane { padding-inline: 48px; }
   .preview-hero { font-size: 30px; }
-  .composer-body { padding-top: 16px; }
+  textarea.composer-body { padding-top: 16px; }
 }
 @media (max-width: 640px) {
   .preview-shell { grid-template-columns: minmax(0, 1fr); }

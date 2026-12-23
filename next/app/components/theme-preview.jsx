@@ -1,6 +1,6 @@
 'use client';
 
-import { useContext, useEffect, useRef, useState } from 'react';
+import { useContext, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { ArrowUp, ChevronRight, FilePen, FileText, FolderGit2, GitBranch, Minimize2, PanelLeft, Paperclip, Search, Square, SquarePen, Terminal } from 'lucide-react';
 import { ProviderMark } from './provider-mark';
 import { ModelPicker } from './model-picker';
@@ -132,7 +132,37 @@ function Turns({ thread }) {
 
 function PreviewConversation({ slug, parent, onParentChange, onReasoningChange, agents, thread, onThread, sidebarOpen, onSidebar, activity, reasoning, mob, onMobChange, studio }) {
   const isMinecraft = slug === 'minecraft';
-  const conversation = thread !== 'new';
+  const [chats, setChats] = useState({});
+  const { draft = '', turns = [] } = chats[thread] || {};
+  const input = useRef(null);
+  const timeline = useRef(null);
+  const conversation = thread !== 'new' || turns.length > 0;
+  const pond = slug === 'new-koi-pond' || slug === 'koi-pond';
+
+  useLayoutEffect(() => {
+    if (timeline.current) timeline.current.scrollTop = 0;
+  }, [thread, turns.length]);
+
+  function updateChat(message) {
+    setChats(previous => ({ ...previous, [thread]: message }));
+  }
+
+  function send() {
+    const text = draft.trim();
+    if (!text) return;
+    const reply = turns.length ? 'I checked again. Still no budget :(' : pond
+      ? 'Sorry, I spent the API budget on fish food :('
+      : 'Sorry, I had the budget for the send button. That was about it :(';
+    updateChat({ draft: '', turns: [...turns, { role: 'user', text },
+      { role: 'assistant', body: <p>{reply}</p> }] });
+    input.current.focus({ preventScroll: true });
+  }
+
+  function startThread() {
+    setChats(previous => ({ ...previous, new: {} }));
+    onThread('new');
+    input.current.focus({ preventScroll: true });
+  }
   const current = previewThreads.find(item => item.id === thread);
   const working = activity === 'Coding' || activity === 'Reasoning';
   const status = { Idle: 'Settled', Coding: 'Working 37s', Reasoning: 'Thinking', Approval: 'Needs approval', Error: 'Tool failed', Background: 'Other thread working' };
@@ -143,11 +173,14 @@ function PreviewConversation({ slug, parent, onParentChange, onReasoningChange, 
     <div data-chat-canvas="" data-chat-workspace-drop-target="true" className="preview-canvas" data-mc-activity={isMinecraft ? activity : undefined}>
       <div className="demo" data-workspace-area="conversation" role="region" aria-label="Conversation">
         <div className="chat-canvas" data-assistant-citation-viewport="true">
-          {showTimeline && <div className="messages-timeline-scroll preview-messages" aria-label={conversation ? title : 'Subagents'} tabIndex={0}>
+          {showTimeline && <div ref={timeline} className="messages-timeline-scroll preview-messages" aria-label={conversation ? title : 'Subagents'} tabIndex={0}>
             <div className="messages-timeline-row-frame">
               <div className="chat-content-lane" data-timeline-root="true" key={thread}>
                 {current && <Turns thread={current} />}
                 {agents.length > 0 && <School agents={agents} />}
+                <div aria-live="polite" className="studio-chat">
+                  <Turns thread={{ id: thread + '-preview', turns }} />
+                </div>
               </div>
             </div>
           </div>}
@@ -160,10 +193,19 @@ function PreviewConversation({ slug, parent, onParentChange, onReasoningChange, 
             {!conversation && <h1 className="preview-hero">What should we build?</h1>}
             <div data-slot="composer-shell">
               <div data-slot="composer-host">
-                <form data-chat-composer-form="true" onSubmit={event => event.preventDefault()}>
+                <form data-chat-composer-form="true" onSubmit={event => { event.preventDefault(); send(); }}>
                   <div className="composer" data-chat-composer-main-surface="true">
                     <div data-chat-composer-surface="true" data-chat-composer-mobile-collapsed="false">
-                      <div data-chat-composer-body="true" className="composer-body">{conversation ? 'Ask for follow-up changes' : 'Ask anything. @ files, $ skills, / commands'}</div>
+                      <textarea data-chat-composer-body="true" className="composer-body" aria-label="Message"
+                        rows={1} readOnly={!studio} value={draft} autoComplete="off"
+                        placeholder={conversation ? 'Ask for follow-up changes' : 'Ask anything. @ files, $ skills, / commands'}
+                        ref={input} onChange={event => updateChat({ draft: event.target.value, turns })}
+                        onKeyDown={event => {
+                          if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
+                            event.preventDefault();
+                            send();
+                          }
+                        }} />
                       <div className="composer-tools" data-chat-composer-footer="true">
                         <span className="composer-attach" aria-hidden="true"><Paperclip size={15} /></span>
                         <div className="composer-actions" data-chat-composer-actions="right">
@@ -174,9 +216,9 @@ function PreviewConversation({ slug, parent, onParentChange, onReasoningChange, 
                             </select>}
                             <ModelPicker composer value={parent} onChange={onParentChange} reasoning={reasoning} onReasoningChange={onReasoningChange} />
                           </div>
-                          <span className="submit" aria-hidden="true">
-                            {isMinecraft && working ? <Square size={10} fill="currentColor" /> : <ArrowUp size={14} strokeWidth={1.8} />}
-                          </span>
+                          <button type="button" className="submit" aria-label="Send message" disabled={!draft.trim()} onClick={send}>
+                            {isMinecraft && working && !draft ? <Square size={10} fill="currentColor" /> : <ArrowUp size={16} strokeWidth={1.8} />}
+                          </button>
                         </div>
                       </div>
                     </div>
@@ -226,7 +268,7 @@ function PreviewConversation({ slug, parent, onParentChange, onReasoningChange, 
               <span className="preview-app-mark" aria-hidden="true">T3</span><strong>T3 Code</strong>
               <button type="button" className="preview-icon-button" aria-label="Collapse sidebar" data-sidebar="trigger" onClick={() => onSidebar(false)}><PanelLeft size={15} aria-hidden="true" /></button>
             </div>
-            <button type="button" className="preview-new-thread" data-sidebar-row="action:new-thread" onClick={() => onThread('new')}>
+            <button type="button" className="preview-new-thread" data-sidebar-row="action:new-thread" onClick={startThread}>
               <SquarePen size={14} aria-hidden="true" /> New thread
             </button>
             <span className="preview-shelf" data-sidebar-row={working ? 'shelf:working' : 'shelf:settled'}>{working ? 'Working' : 'Recent'}</span>
@@ -297,7 +339,7 @@ export function ThemePreview({ slug, theme = themes[slug], config, error, appear
     if (studio && frame) return listen(frame);
   }, [frame, listen, studio]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!frame) return;
     frame.documentElement.classList.toggle('dark', appearance === 'dark');
     frame.documentElement.dataset.themeId = slug;

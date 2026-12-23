@@ -6,7 +6,7 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "test:browser": "node tests/theme-studio.cjs && node tests/new-pond.cjs",
+    "test:browser": "node tests/theme-studio.cjs && node tests/new-pond.cjs && node tests/studio-input.cjs",
     "test:minecraft": "node tests/minecraft-workbench.cjs",
     "test:submission": "node tests/submission-scope.mjs",
     "test:contribution": "node tests/contribution.cjs",
