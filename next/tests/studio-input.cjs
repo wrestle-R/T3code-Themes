@@ -11,6 +11,7 @@ async function check(engine) {
     page.on('pageerror', error => errors.push(error.message));
     await page.goto(site + '/new-koi-pond', { waitUntil: 'domcontentloaded' });
     const frame = page.frameLocator('.studio-viewport iframe');
+    await page.locator('.preview[aria-busy=false] canvas[data-pond-live]').waitFor();
     const trigger = frame.locator('.composer-picker');
     const input = frame.getByRole('textbox', { name: 'Message' });
     const send = frame.getByRole('button', { name: 'Send message' });
