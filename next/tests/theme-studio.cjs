@@ -430,7 +430,7 @@ async function testNativeComposerGemini(browser) {
   await page.close();
 }
 
-async function testBlockworks(browser) {
+async function testMinecraft(browser) {
   const page = await browser.newPage({ viewport: { width: 1440, height: 950 } });
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
@@ -693,7 +693,7 @@ async function testNightfall(browser) {
   await defaultsPage.goto(site);
   assert.equal(await defaultsPage.getByRole('article', { name: 'Dark texture', exact: true }).count(), 0);
   // The gallery shows captured previews; each theme's default model shows in its studio preview.
-  for (const [name, slug] of [['Koi pond', 'koi-pond'], ['Nightfall', 'nightfall-christmas'], ['Minecraft', 'minecraft'], ['Minecraft Retro', 'minecraft-retro']]) {
+  for (const [name, slug] of [['Koi pond', 'koi-pond'], ['Nightfall', 'nightfall-christmas'], ['Minecraft', 'minecraft']]) {
     await showTheme(defaultsPage, name, name === 'Minecraft' ? 'Deepslate' : name);
     await defaultsPage.goto(new URL('/' + slug, site).href);
     const frame = defaultsPage.frameLocator('.studio-viewport iframe');
@@ -709,7 +709,7 @@ async function testNightfall(browser) {
     await testCopyAndSound(browser);
     await testStudio(browser);
     await testStandaloneGemini(browser);
-    await testBlockworks(browser);
+    await testMinecraft(browser);
     await testNightfall(browser);
     console.log('Theme studio browser checks passed.');
   } finally {

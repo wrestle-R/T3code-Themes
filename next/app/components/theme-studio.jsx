@@ -304,7 +304,7 @@ export function ThemeStudio({ slug, theme = themes[slug], initialConfig }) {
   const { config, error } = useTheme(theme.download, initialConfig);
   // Any theme whose CSS reacts to subagents gets the Agents panel, and any theme
   // that honors the shared motion switch gets a way to hold it still.
-  const hasAgents = isPond || slug === 'nightfall-christmas' || slug === 'minecraft-retro' || Boolean(config?.css?.includes('data-subagent-group'));
+  const hasAgents = isPond || slug === 'nightfall-christmas' || Boolean(config?.css?.includes('data-subagent-group'));
   const motionLabel = theme.motionLabel || (config?.css?.includes('--theme-motion-state') ? 'Keep everything still' : null);
   const [immersive, setImmersive] = useState(false);
   const stage = useRef(null);

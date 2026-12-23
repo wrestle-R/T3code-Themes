@@ -57,11 +57,11 @@ async function main() {
     await fallbackPage.goto(site, { waitUntil: 'commit' });
     const fallbackSearch = fallbackPage.getByRole('searchbox', { name: 'Search themes' });
     try {
-      await fallbackSearch.fill('Minecraft Retro');
+      await fallbackSearch.fill('Minecraft');
     } finally {
       loadScripts();
     }
-    await fallbackPage.getByRole('article', { name: 'Minecraft Retro', exact: true }).waitFor();
+    await fallbackPage.getByRole('article', { name: 'Minecraft', exact: true }).waitFor();
     await fallbackSearch.clear();
     const gallery = fallbackPage.locator('#themes');
     await gallery.getByRole('button', { name: /^Sign in with GitHub to like / }).and(fallbackPage.locator('button:enabled')).waitFor();
@@ -71,10 +71,10 @@ async function main() {
     assert.notEqual(await selected.textContent(), firstTheme);
     await gallery.getByRole('button', { name: 'Previous theme', exact: true }).click();
     assert.equal(await selected.textContent(), firstTheme);
-    await showTheme(fallbackPage, 'Minecraft Retro');
-    const fallbackCard = fallbackPage.getByRole('button').filter({ has: fallbackPage.getByRole('img', { name: 'Minecraft Retro theme preview', exact: true }) });
+    await showTheme(fallbackPage, 'Minecraft');
+    const fallbackCard = fallbackPage.getByRole('button').filter({ has: fallbackPage.getByRole('img', { name: 'Minecraft theme preview', exact: true }) });
     await fallbackCard.click();
-    await fallbackPage.waitForURL(new URL('/minecraft-retro', site).href);
+    await fallbackPage.waitForURL(new URL('/minecraft', site).href);
     assert.deepEqual(fallbackErrors, [], 'The gallery works without WebGL');
     await fallbackPage.close();
 
@@ -91,14 +91,14 @@ async function main() {
       const stats = await response.json();
       const saved = route.request().method() === 'POST';
       stats['koi-pond'] = { likes: 100, downloads: 1, liked: false };
-      stats.minecraft = { likes: 10, downloads: 1, liked: !saved };
-      stats['minecraft-retro'] = { likes: saved ? 10 : 11, downloads: 1, liked: !saved };
+      stats['nightfall-christmas'] = { likes: 10, downloads: 1, liked: !saved };
+      stats['minecraft'] = { likes: saved ? 10 : 11, downloads: 1, liked: !saved };
       await route.fulfill({ response, json: stats });
     });
     await rankingPage.goto(site);
     await rankingPage.getByRole('button', { name: 'Like Koi pond', exact: true }).getByText('100', { exact: true }).waitFor();
-    await rankingPage.getByRole('img', { name: 'Minecraft Retro theme preview', exact: true }).locator('..').focus();
-    const rankedLike = rankingPage.getByRole('button', { name: 'Like Minecraft Retro', exact: true });
+    await rankingPage.getByRole('img', { name: 'Minecraft theme preview', exact: true }).locator('..').focus();
+    const rankedLike = rankingPage.getByRole('button', { name: 'Like Minecraft', exact: true });
     await rankedLike.and(rankingPage.locator('[aria-pressed="true"]')).waitFor();
     const rankChange = rankingPage.waitForResponse(response =>
       response.url().endsWith('/api/theme-stats') && response.request().method() === 'POST');
@@ -129,6 +129,10 @@ async function main() {
     assert.equal(statsResponse.headers()['cache-control'], 'private, no-store');
     assert.equal(statsResponse.headers()['x-content-type-options'], 'nosniff');
     assert.match(statsResponse.headers()['content-security-policy'], /frame-ancestors 'none'/);
+    assert.ok(!('minecraft-retro' in await statsResponse.json()));
+    for (const path of ['/minecraft-retro', '/blockworks', '/downloads/blockworks.json', '/api/theme-download/minecraft-retro']) {
+      assert.equal((await page.request.get(new URL(path, site).href)).status(), 404, path);
+    }
     const wrongType = await page.request.post(statsURL.href, {
       headers: { Origin: statsURL.origin, 'Content-Type': 'text/plain' },
       data: 'Theme statistics API request',
@@ -141,7 +145,7 @@ async function main() {
     assert.equal(tooLarge.status(), 413);
     const rejected = await page.request.post(statsURL.href, {
       headers: { Origin: statsURL.origin, Cookie: 'theme-visitor=00000000-0000-4000-8000-000000000000' },
-      data: { slug: 'minecraft-retro', liked: true, githubId: '900000001' },
+      data: { slug: 'minecraft', liked: true, githubId: '900000001' },
     });
     assert.equal(rejected.status(), 401);
     const signIn = page.getByRole('button', { name: 'Sign in with GitHub', exact: true });
@@ -166,9 +170,9 @@ async function main() {
     assert.ok(await minecraft.getByRole('link', { name: 'Hike-12' }).isVisible());
     const koi = await showTheme(page, 'Koi pond');
     assert.equal(await koi.getByRole('link', { name: 'Russel', exact: true }).getAttribute('href'), 'https://github.com/wrestle-R');
-    const retro = await showTheme(page, 'Minecraft Retro');
-    const like = retro.getByRole('button', { name: 'Like Minecraft Retro' });
-    await retro.locator('button[aria-label="Like Minecraft Retro"]:enabled').waitFor();
+    await showTheme(page, 'Minecraft');
+    const like = minecraft.getByRole('button', { name: 'Like Minecraft' });
+    await minecraft.locator('button[aria-label="Like Minecraft"]:enabled').waitFor();
     const startingLikes = (await like.textContent()).trim();
     const statsPath = '**/api/theme-stats';
     for (const [status, message] of [
@@ -195,50 +199,50 @@ async function main() {
     assert.ok((await savedLike).ok());
     assert.equal(await like.getAttribute('aria-pressed'), 'true');
     await page.reload();
-    await showTheme(page, 'Minecraft Retro');
-    await retro.getByRole('button', { name: 'Like Minecraft Retro', pressed: true }).waitFor();
+    await showTheme(page, 'Minecraft');
+    await minecraft.getByRole('button', { name: 'Like Minecraft', pressed: true }).waitFor();
     const otherVisitor = await browser.newPage();
     await otherVisitor.goto(site);
-    await showTheme(otherVisitor, 'Minecraft Retro');
-    const otherLike = otherVisitor.getByRole('button', { name: 'Sign in with GitHub to like Minecraft Retro', exact: true });
-    await retro.locator('button[aria-label="Like Minecraft Retro"]:enabled[aria-pressed="true"]').waitFor();
+    await showTheme(otherVisitor, 'Minecraft');
+    const otherLike = otherVisitor.getByRole('button', { name: 'Sign in with GitHub to like Minecraft', exact: true });
+    await minecraft.locator('button[aria-label="Like Minecraft"]:enabled[aria-pressed="true"]').waitFor();
     await otherLike.and(otherVisitor.locator('button:enabled')).waitFor();
     assert.equal((await otherLike.textContent()).trim(), String(Number(startingLikes) + 1));
     await otherVisitor.route('https://github.com/login/oauth/authorize?**', route => route.fulfill({ body: 'GitHub OAuth screen' }));
     const gallerySignIn = otherVisitor.waitForRequest(request => request.url().endsWith('/api/auth/signin/github') && request.method() === 'POST');
     await otherLike.click();
     const callbackUrl = new URLSearchParams((await gallerySignIn).postData()).get('callbackUrl');
-    assert.equal(callbackUrl, '/?theme=minecraft-retro#themes');
+    assert.equal(callbackUrl, '/?theme=minecraft#themes');
     await otherVisitor.waitForURL('https://github.com/login/oauth/authorize?**');
     await signInAsTestUser(otherVisitor);
     await otherVisitor.goto(new URL(callbackUrl, site).href);
-    await otherVisitor.getByRole('button', { name: 'Like Minecraft Retro', pressed: true }).waitFor();
+    await otherVisitor.getByRole('button', { name: 'Like Minecraft', pressed: true }).waitFor();
     await otherVisitor.close();
     const savedUnlike = page.waitForResponse(response => response.request().method() === 'POST' && response.url() === statsURL.href);
     await like.click();
     assert.ok((await savedUnlike).ok());
-    await retro.getByRole('button', { name: 'Like Minecraft Retro', pressed: false }).waitFor();
+    await minecraft.getByRole('button', { name: 'Like Minecraft', pressed: false }).waitFor();
     await page.getByRole('button', { name: 'Sign out', exact: true }).click();
     await signIn.waitFor();
     assert.equal(await page.getByRole('navigation').getByRole('link', { name: 'My themes' }).count(), 0);
     await page.getByRole('searchbox', { name: 'Search themes' }).fill('minecraft');
     assert.match(await page.getByRole('article').getByRole('heading').textContent(), /^Minecraft/);
-    await page.getByRole('group', { name: 'Filter by tag' }).getByRole('button', { name: 'Voxel', exact: true }).click();
-    await page.getByRole('article', { name: 'Minecraft Retro', exact: true }).waitFor();
+    await page.getByRole('group', { name: 'Filter by tag' }).getByRole('button', { name: 'Pixel art', exact: true }).click();
+    await page.getByRole('article', { name: 'Minecraft', exact: true }).waitFor();
 
-    const download = retro.getByRole('link', { name: 'Download Minecraft Retro JSON' });
+    const download = minecraft.getByRole('link', { name: 'Download Minecraft JSON' });
     const before = Number(await download.locator('.download-count').textContent());
-    const head = await page.request.head(new URL('/api/theme-download/minecraft-retro', site).href);
+    const head = await page.request.head(new URL('/api/theme-download/minecraft', site).href);
     assert.ok(head.ok());
-    assert.match(head.headers()['content-disposition'], /minecraft-retro\.json/);
+    assert.match(head.headers()['content-disposition'], /minecraft\.json/);
     assert.equal((await head.body()).length, 0);
     const afterHead = await (await page.request.get(statsURL.href)).json();
-    assert.equal(afterHead['minecraft-retro'].downloads, before);
+    assert.equal(afterHead['minecraft'].downloads, before);
     const pending = page.waitForEvent('download');
     await download.click();
     const file = await pending;
     const downloaded = JSON.parse(await readFile(await file.path(), 'utf8'));
-    assert.equal(downloaded.name, 'Minecraft Retro');
+    assert.equal(downloaded.name, 'Minecraft');
     await download.getByText(String(before + 1), { exact: true }).waitFor();
 
     await page.goto(new URL('/koi-pond', site).href);
@@ -352,7 +356,7 @@ async function main() {
     await page.getByRole('status').getByText('plum-workspace.json').waitFor();
     assert.equal(await page.getByRole('link', { name: 'View pull request' }).getAttribute('href'), pullRequest);
 
-    const studios = ['/koi-pond', '/dark-texture', '/nightfall-christmas', '/minecraft', '/minecraft-retro'];
+    const studios = ['/koi-pond', '/dark-texture', '/nightfall-christmas', '/minecraft'];
     for (const width of [320, 768, 1440]) {
       await page.setViewportSize({ width, height: 900 });
       for (const path of ['/', ...studios, '/submit', '/my-themes']) {

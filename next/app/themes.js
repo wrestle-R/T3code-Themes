@@ -45,15 +45,6 @@ export const themes = {
     motionLabel: 'Pause snow and lights',
     defaults: { dark: '#191816', light: '#fff8ec', 'snow-intensity': 45, 'snow-speed': 35, 'light-brightness': 100, accumulation: true, snowmen: true, santa: true, decorations: true },
   },
-  'minecraft-retro': {
-    name: 'Minecraft Retro',
-    description: 'Vanilla mobs roam the chat beside a sword-shaped Nether portal.',
-    studioDescription: 'Watch golems, allays, and endermen cross your workspace.',
-    download: '/downloads/blockworks.json',
-    previewProvider: 'OpenAI',
-    motionLabel: 'Keep characters still',
-    defaults: {},
-  },
   'dark-texture': {
     name: 'Dark texture',
     listed: false,
@@ -67,12 +58,11 @@ export const themes = {
 const tags = {
   'koi-pond': ['Animated', 'Nature'],
   minecraft: ['Animated', 'Pixel art'],
-  'minecraft-retro': ['Animated', 'Voxel'],
   'nightfall-christmas': ['Animated', 'Seasonal'],
   'dark-texture': ['Minimal', 'Texture'],
 };
 
-const galleryOrder = ['koi-pond', 'nightfall-christmas', 'minecraft', 'minecraft-retro', 'dark-texture'];
+const galleryOrder = ['koi-pond', 'nightfall-christmas', 'minecraft', 'dark-texture'];
 
 export const builtInThemes = galleryOrder.map((slug, index) => ({
   slug,

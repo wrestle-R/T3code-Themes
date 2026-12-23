@@ -10,7 +10,6 @@ export const dynamic = 'force-dynamic';
 const legacyOwners = {
   'koi-pond': ['179145430'],
   'nightfall-christmas': ['179145430'],
-  'minecraft-retro': ['179145430'],
   'dark-texture': ['179145430'],
   'virar-fast': ['143933715'],
   minecraft: ['160257872', '107079652'],

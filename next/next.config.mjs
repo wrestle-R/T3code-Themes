@@ -18,7 +18,6 @@ const config = {
   },
   async redirects() {
     return [
-      { source: '/blockworks', destination: '/minecraft-retro', permanent: true },
       { source: '/margin-notes', destination: '/', permanent: false },
       { source: '/index.html', destination: '/', permanent: true },
       { source: '/koi-pond.html', destination: '/koi-pond', permanent: true },

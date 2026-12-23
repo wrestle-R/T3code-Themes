@@ -6,6 +6,6 @@ export const metadata = {
   description: themes['minecraft'].studioDescription,
 };
 
-export default function BlockworksPage() {
+export default function MinecraftPage() {
   return <ThemeStudio slug="minecraft" />;
 }
