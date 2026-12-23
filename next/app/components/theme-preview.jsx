@@ -1,5 +1,6 @@
 'use client';
 
+import { StudioPond } from './studio-pond';
 import { useContext, useEffect, useRef, useState } from 'react';
 import { ArrowUp, Check, ChevronDown, ChevronRight, FilePen, FileText, FolderGit2, GitBranch, Minimize2, PanelLeft, Paperclip, Search, Square, SquarePen, Terminal } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
@@ -214,6 +215,7 @@ function PreviewConversation({ slug, parent, onParentChange, modelChoices, agent
   const canvas = (
     <div data-chat-canvas="" data-chat-workspace-drop-target="true" className="preview-canvas" data-mc-activity={isMinecraft ? activity : undefined}>
       <div className="demo" data-workspace-area="conversation" role="region" aria-label="Conversation">
+        {slug === 'new-koi-pond' && <StudioPond parent={parent} agents={agents} />}
         <div className="chat-canvas" data-assistant-citation-viewport="true">
           {showTimeline && <div className="messages-timeline-scroll preview-messages" aria-label={conversation ? title : 'Subagents'} tabIndex={0}>
             <div className="messages-timeline-row-frame">

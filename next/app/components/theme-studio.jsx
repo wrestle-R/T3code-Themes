@@ -15,7 +15,7 @@ import { previewColors } from '../lib/preview-colors';
 import { button, cn, eyebrow } from '../lib/cn';
 import { ColorPicker, ColorPickerArea, ColorPickerContent, ColorPickerEyeDropper, ColorPickerHexInput, ColorPickerHue, ColorPickerSwatch, ColorPickerTrigger } from '@/components/motion/color-picker';
 
-const agentLimit = 3;
+
 const backgrounds = [['dark', 'Dark base'], ['light', 'Light base']];
 
 function configureTheme(base, values, slug, motionLabel) {
@@ -230,12 +230,12 @@ function ProviderDot({ provider }) {
   return <span className={'provider-dot size-2 shrink-0 rounded-full ' + (providerColors[provider] || 'bg-accent')} data-provider={provider} aria-hidden="true" />;
 }
 
-function SubagentTest({ parent, setParent, agents, running, spawn, finish, disabled }) {
+function SubagentTest({ agentLimit, parent, setParent, agents, running, spawn, finish, disabled }) {
   return (
     <section className="school-controls" aria-labelledby="school-title">
       <header className="flex items-center justify-between gap-2">
         <h2 id="school-title" className="text-sm font-semibold tracking-[-0.01em]">Test subagents</h2>
-        <span className="rounded-full bg-surface-2 px-2.5 py-0.5 font-mono text-[11px] text-muted" role="status">{running} of {agentLimit} running</span>
+        <span className="rounded-full bg-surface-2 px-2.5 py-0.5 font-mono text-[11px] text-muted" role="status">{running}{Number.isFinite(agentLimit) && ` of ${agentLimit}`} running</span>
       </header>
       <fieldset className="m-0 mt-4 grid min-w-0 gap-4 border-0 p-0" disabled={disabled}>
         <div className="grid gap-1.5 text-xs font-medium text-muted"><span aria-hidden="true">Main thread model</span>
@@ -298,6 +298,8 @@ function InstallInstructions({ name }) {
 
 export function ThemeStudio({ slug, theme = themes[slug], initialConfig }) {
   const isPond = slug === 'koi-pond';
+  const livePond = slug === 'new-koi-pond';
+  const agentLimit = livePond ? Infinity : 3;
   const isMinecraft = slug === 'minecraft';
   const hasBackgrounds = Boolean(theme.defaults.dark);
   const defaultParent = theme.previewProvider || 'OpenAI';
@@ -411,6 +413,7 @@ export function ThemeStudio({ slug, theme = themes[slug], initialConfig }) {
       const active = current.filter(agent => agent.running).length;
       if (active >= agentLimit) return current;
       const next = { provider, running: true, id: Math.max(0, ...current.map(agent => agent.id)) + 1 };
+      if (livePond) return [...current, next];
       if (!active) return [next];
       const finishedSlot = current.findIndex(agent => !agent.running);
       return finishedSlot === -1 ? [...current, next] : current.map((agent, slot) => slot === finishedSlot ? next : agent);
@@ -418,7 +421,16 @@ export function ThemeStudio({ slug, theme = themes[slug], initialConfig }) {
   }
 
   function finish(id) {
-    setAgents(current => current.map(agent => agent.id === id ? { ...agent, running: false } : agent));
+    setAgents(current => {
+      const updated = current.map(agent => agent.id === id ? { ...agent, running: false } : agent);
+      if (!livePond) return updated;
+      // Completion order can differ from spawn order.
+      const finished = updated.find(agent => agent.id === id);
+      if (!finished) return current;
+      const others = updated.filter(agent => agent.id !== id);
+      return [...others.filter(agent => agent.running),
+        ...others.filter(agent => !agent.running).slice(-4), finished];
+    });
   }
 
   function reset(event) {
@@ -482,7 +494,7 @@ export function ThemeStudio({ slug, theme = themes[slug], initialConfig }) {
             {theme.website && <> · <a href={theme.website} className="underline decoration-transparent underline-offset-4 hover:decoration-current">Website</a></>}
           </p>}
           </div>
-
+          {livePond && <p className="mt-1 text-xs text-muted">Tap the water to feed the koi. The CSS download makes them dart instead.</p>}
         </div>
         <div className="studio-header-actions flex flex-wrap items-center gap-2 max-[500px]:w-full max-[500px]:gap-1.5">
           <button type="button" className={button({ className: 'open-theme max-[500px]:gap-1.5 max-[500px]:px-2.5 max-[500px]:text-[13px]' })} onClick={enterImmersive} data-sound="open">
@@ -603,7 +615,7 @@ export function ThemeStudio({ slug, theme = themes[slug], initialConfig }) {
               </form>
             )}
             {hasAgents && <div id="theme-agents" hidden={activePanel !== 'agents'}>
-              <SubagentTest parent={parent} setParent={setParent} agents={agents} running={running} spawn={spawn} finish={finish} disabled={!configured} />
+              <SubagentTest agentLimit={agentLimit} parent={parent} setParent={setParent} agents={agents} running={running} spawn={spawn} finish={finish} disabled={!configured} />
             </div>}
           </div>
         </aside>
